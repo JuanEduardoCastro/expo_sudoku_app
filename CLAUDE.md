@@ -38,9 +38,9 @@ A feature-rich Sudoku mobile application built with React Native and Expo SDK 55
 ### Core Framework
 
 - **React:** 19.2.0
-- **React Native:** 0.83.4
-- **Expo SDK:** 55.0.15
-- **Expo Router:** 55.0.12 (File-based routing)
+- **React Native:** 0.83.10
+- **Expo SDK:** 55.0.32
+- **Expo Router:** 55.0.18 (File-based routing)
 - **TypeScript:** 5.9.2
 
 ### State Management
@@ -49,7 +49,7 @@ A feature-rich Sudoku mobile application built with React Native and Expo SDK 55
 
 ### Database
 
-- **Expo SQLite:** 55.0.15
+- **Expo SQLite:** 55.0.20
 - **Drizzle ORM:** 0.45.2
 - **Drizzle Kit:** 0.31.0
 
@@ -67,14 +67,17 @@ A feature-rich Sudoku mobile application built with React Native and Expo SDK 55
 
 ### Native Features
 
-- **Expo Haptics:** 55.0.14
-- **Expo Audio:** 55.0.13
-- **Expo Font:** 55.0.6
+- **Expo Haptics:** 55.0.18
+- **Expo Audio:** 55.0.18
+- **Expo Font:** 55.0.8
 - **Expo Image:** 55.0.8
 - **React Native Reanimated:** 4.2.1
 - **React Native Gesture Handler:** 2.30.0
 - **React Native Worklets:** 0.7.4
-- **Expo Modules Core:** 55.0.22 (direct dep — required for Jest hoisting)
+- **Expo Modules Core:** 55.0.27 (direct dep — required for Jest hoisting; expo-doctor's "should not be installed directly" warning is expected)
+- **babel-preset-expo:** 55.0.25 (direct devDependency — `babel.config.js` needs it at the root of `node_modules`; npm stopped hoisting it after the 2026-12-02 SDK patch update)
+
+Never run `npm audit fix --force`: it "fixes" by downgrading Expo to SDK 52. Remaining audit findings are build/dev tooling, except `query-string` via `expo-router`, which needs a newer SDK.
 
 ### Storage & Export
 
