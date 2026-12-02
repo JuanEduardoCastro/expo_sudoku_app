@@ -43,6 +43,8 @@ SudokuApp-2
 
 # claude
 .claude/
+.claude-context/
 *.md
 !README.md
+!CLAUDE.md
 .env.local

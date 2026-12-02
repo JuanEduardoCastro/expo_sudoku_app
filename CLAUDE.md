@@ -1,0 +1,862 @@
+# Expo Sudoku App - Technical Documentation
+
+## Project Overview
+
+A feature-rich Sudoku mobile application built with React Native and Expo SDK 55. The app provides a complete Sudoku gaming experience with multiple difficulty levels, score tracking, statistics, sound effects, haptic feedback, and theme support.
+
+**Version:** 0.1.3
+**Platform:** iOS, Android, Web
+**Bundle ID (iOS):** com.juancastro.sudokuapp
+**Package (Android):** com.juancastro.sudokuapp
+**Documentation Updated:** 2026-12-02
+
+---
+
+## Table of Contents
+
+1. [Tech Stack](#tech-stack)
+2. [Project Structure](#project-structure)
+3. [Core Features](#core-features)
+4. [Architecture](#architecture)
+5. [State Management](#state-management)
+6. [Routing](#routing)
+7. [Database](#database)
+8. [Theming](#theming)
+9. [Game Logic](#game-logic)
+10. [Custom Hooks](#custom-hooks)
+11. [Components](#components)
+12. [Constants](#constants)
+13. [Utils](#utils)
+14. [Scripts](#scripts)
+15. [Assets](#assets)
+16. [Development](#development)
+
+---
+
+## Tech Stack
+
+### Core Framework
+
+- **React:** 19.2.0
+- **React Native:** 0.83.4
+- **Expo SDK:** 55.0.15
+- **Expo Router:** 55.0.12 (File-based routing)
+- **TypeScript:** 5.9.2
+
+### State Management
+
+- **Zustand:** 5.0.8
+
+### Database
+
+- **Expo SQLite:** 55.0.15
+- **Drizzle ORM:** 0.45.2
+- **Drizzle Kit:** 0.31.0
+
+### Navigation
+
+- **Expo Router:** File-based routing
+- **React Navigation:** 7.1.6
+- **React Navigation Bottom Tabs:** 7.3.10
+
+### UI & Styling
+
+- **React Native SVG:** 15.15.3
+- **Expo Symbols:** 1.0.7
+- **Expo Blur:** 15.0.7
+
+### Native Features
+
+- **Expo Haptics:** 55.0.14
+- **Expo Audio:** 55.0.13
+- **Expo Font:** 55.0.6
+- **Expo Image:** 55.0.8
+- **React Native Reanimated:** 4.2.1
+- **React Native Gesture Handler:** 2.30.0
+- **React Native Worklets:** 0.7.4
+- **Expo Modules Core:** 55.0.22 (direct dep — required for Jest hoisting)
+
+### Storage & Export
+
+- **Expo SQLite:** Primary persistence layer for all data
+- **AsyncStorage:** 2.2.0 — used only during one-time migration
+- **Expo Sharing:** For database backup export
+
+### Monitoring
+
+- **Sentry React Native:** 8.22.0 (excluded from `expo install` version checks in `package.json`)
+
+### Testing
+
+- **Jest:** 29.7 with `jest-expo` 55 preset
+- **React Native Testing Library:** 13.3.3
+- **Maestro:** E2E flows in `.maestro/` (CLI installed separately, not an npm dep)
+
+---
+
+## Project Structure
+
+```
+expo_sudoku_app/
+├── app/                          # Screens (Expo Router)
+│   ├── _layout.tsx              # Root layout, DB init, providers
+│   ├── index.tsx                # Home/Welcome screen
+│   ├── Game.tsx                 # Main game screen
+│   ├── Stats.tsx                # Statistics screen
+│   ├── Settings.tsx             # Settings screen
+│   ├── Instructions.tsx         # Game instructions screen
+│   └── DesignPreview.tsx        # Dev-only design token showcase (__DEV__ only)
+│
+├── components/                   # Reusable UI components
+│   ├── grid/
+│   │   ├── GameBoard.tsx        # Main game controller component
+│   │   ├── NumberCell.tsx       # Individual grid cell
+│   │   └── NumberPad.tsx        # Number input pad (1–9)
+│   ├── settings/
+│   │   ├── SettingsBlock.tsx    # Settings container with all toggles
+│   │   └── SettingsCard.tsx     # Individual setting row/card
+│   ├── shared/
+│   │   ├── AppText.tsx          # Text wrapper with allowFontScaling={false}
+│   │   ├── ButtonBack.tsx       # Back navigation button
+│   │   ├── ButtonNav.tsx        # Menu/navigation button
+│   │   ├── ConfirmationModal.tsx # Multi-purpose modal (confirm + game-complete)
+│   │   ├── ErrorBoundary.tsx    # Class component error boundary
+│   │   └── NotificationModal.tsx # Toast-style notifications
+│   ├── stats/
+│   │   ├── GlobalScores.tsx     # Global stats grid
+│   │   ├── GlobalStatsCard.tsx  # Individual global stat card
+│   │   ├── ScoresByLevel.tsx    # Per-level stats list
+│   │   └── LevelStatCard.tsx    # Expandable per-level stat card
+│   └── levels/
+│       └── LevelBox.tsx         # Level selector on Home screen
+│
+├── store/                       # State management & database
+│   ├── store_zustand.ts         # Zustand stores (3 stores)
+│   ├── schema.ts                # Drizzle ORM table schema (5 tables)
+│   ├── dbServices.ts            # Database service layer
+│   └── types.ts                 # Store type definitions
+│
+├── hooks/                       # Custom React hooks
+│   ├── useGameBoard.tsx         # All game logic extracted from GameBoard component
+│   ├── useHaptic.tsx            # Haptic feedback + persistence
+│   ├── useLoadSound.tsx         # Audio playback
+│   ├── useStyles.tsx            # Theme-aware style factory hook
+│   ├── useTimer.tsx             # Game timer with score multiplier
+│   └── useLevel.tsx             # Level config lookup
+│
+├── context/
+│   └── ColorModeContext.tsx     # Dark/light theme provider
+│
+├── constants/
+│   ├── colors.ts                # Color palettes (light/dark/shared/accent/schemes)
+│   ├── dimensions.ts            # Screen dimensions and layout constants
+│   ├── levels.ts                # Level config, getLevels(), TEST_LEVEL
+│   ├── scoring.ts               # Scoring multiplier constants
+│   ├── shadows.ts               # Box shadow presets
+│   ├── textVar.ts               # Font size presets
+│   ├── types.ts                 # Shared TypeScript types
+│   └── initialGrid.ts           # EMPTY_GRID_STATE, numbersPad
+│
+├── utils/
+│   ├── gameLogic.ts             # Sudoku board gen & validation algorithms
+│   ├── formatters.ts            # formatSeconds(), formatDecimal
+│   ├── migrateSettings.ts       # One-time AsyncStorage → SQLite migration
+│   ├── databaseBackup.ts        # Export/share DB as JSON backup
+│   └── declarations.d.ts        # Module type declarations
+│
+├── assets/
+│   ├── fonts/                   # SpaceMono-Bold.ttf, SpaceMono-Regular.ttf (unused)
+│   ├── images/
+│   │   ├── splash/              # sudoku_icon_v2.png
+│   │   └── icon/                # adaptive-iconv2.png
+│   ├── screenshots/             # App Store / README screenshots (12 images)
+│   ├── sounds/                  # select-3124.wav
+│   └── svgs/                    # colorMode, sound, vibration SVG icons (+ index.ts)
+│
+├── docs/                        # GitHub Pages site (landing, support, privacy, terms)
+│   ├── index.html               # Landing page
+│   ├── support.html             # Support / FAQ page
+│   ├── app-privacy-policy.html  # Privacy policy
+│   └── app-terms-&-conditions.html # Terms & conditions
+│
+├── __test__/                    # Jest unit tests (see Testing section)
+│   ├── components/              # ConfirmationModal, LevelBox, LevelStatCard, NumberCell, NumberPad
+│   ├── hooks/                   # useHaptic, useLevel, useLoadSound, useTimer
+│   ├── store/                   # dbServices
+│   └── utils/                   # formatters, gameLogic
+│
+├── __mocks__/                   # Jest module mocks: useStyles, ColorModeContext, expo_audio, reanimated
+│
+├── .maestro/                    # Maestro E2E flows: smoke, gameplay, settings, stats
+│
+├── .claude/                     # Claude Code project tooling (gitignored): guard-writes hook, skills, commands
+├── .claude-context/             # Living session docs (gitignored): TERMINAL_COMMANDS.md, SESSION_NOTES.md, archive/
+│
+├── .eas/workflows/               # EAS Workflows CI/CD pipeline (see Development section)
+│   ├── ci-fast.yaml             # Lint + typecheck + Jest
+│   ├── e2e-tests.yaml           # iOS + Android e2e-profile builds
+│   └── release.yaml             # Production build + store submit
+│
+└── Configuration files
+    ├── app.json                 # Expo config (plugins, splash, typed routes)
+    ├── eas.json                 # EAS Build profiles (development, preview, production)
+    ├── package.json             # Dependencies
+    ├── tsconfig.json            # TypeScript config (strict, jsx, @/* alias)
+    ├── babel.config.js          # babel-preset-expo + inline-import (.sql)
+    ├── metro.config.js          # getSentryExpoConfig + SVG transformer + .sql source extension
+    ├── jest.config.js           # jest-expo preset, __test__ match, module mocks
+    ├── drizzle.config.ts        # Drizzle ORM config
+    └── eslint.config.js         # Expo ESLint config
+```
+
+---
+
+## Core Features
+
+### Sudoku Gameplay
+
+- **4 Difficulty Levels:** Easy, Medium, Hard, Expert
+- **Level Lock:** Easy and Medium are always open; Hard and Expert unlock after completing `LEVEL_UNLOCK_GAMES` (3) games on the previous level. A locked card shows "🔒 Complete 3 games to unlock"; tapping it opens a modal with progress (`N/3`). Logic in `isLevelLocked()` (`constants/levels.ts`), used by `LevelBox` and `app/index.tsx`
+- **Onboarding Modal:** "Welcome to SUDOKU" modal on Home. "Show me how!" sets `hasSeenOnboarding="true"` and opens Instructions; "Let's play!" sets it to `"false"`. Note: `onboardingModal` state initializes to `true`, so the modal currently appears on every launch regardless of the stored flag
+- **Board Generation:** Backtracking algorithm with configurable cell removal, unique solution guaranteed
+- **Solution-based Validation:** Player input compared against pre-generated solution (not board rules)
+- **Clue System:** Spend points to reveal a cell (cost: 3 × factor); highlighted number on pad auto-clears after 5 seconds
+- **Scoring:** Base points × factor, bonus for completing rows/cols/grids
+- **Error Tracking:** Streak breaks if errors exceed 3; wrong number deselects the current cell
+- **Timer:** Tracks duration; every 30s increases the time penalty multiplier
+- **Resume Game:** Save in-progress game and continue later via `savedGamesService`
+- **Cell Selection:** Any cell (filled or empty) can be selected; filled cells cannot be changed; selecting a filled cell highlights all other cells on the board with the same number; empty cells highlight row/col/3×3 grid on levels 1–2 only; pressing a number pad button while a non-editable cell is selected deselects the cell, highlights all cells with that number, and shows "Select an empty cell first"
+- **Accessibility:** `accessibilityLabel`, `accessibilityHint`, `accessibilityRole` on all interactive elements
+
+### Statistics & Scoring
+
+- **Global Stats:** Total games, max points, perfect games, good games, completed games, total play time
+- **Per-Level Stats:** Best time, max points, total games, win streak
+- **Empty State:** Stats screen shows "No games yet" (🎯) until the first game is completed
+- **Persistence:** All stats stored in SQLite via Drizzle ORM
+
+### User Experience
+
+- **Dark/Light Theme:** System-aware with manual override, persisted to SQLite
+- **Haptic Feedback:** Two intensities (heavy, medium), user toggle, persisted
+- **Sound Effects:** WAV file on cell interactions
+- **Animations:** React Native Reanimated for cell rotation, scale, modal transitions
+- **Database Backup:** Export all scores as JSON via device share sheet
+
+### Settings
+
+- Color mode (light/dark)
+- Vibration on/off
+- Sound on/off
+
+---
+
+## Architecture
+
+### Application Flow
+
+```
+App Start
+    ↓
+RootLayout (_layout.tsx)
+    ├── initializeDB()  →  run migrations, seed level rows
+    ├── loadFromDatabase() → populate Zustand from SQLite
+    ├── SQLiteProvider
+    └── ColorModeProvider
+         ↓
+    Home Screen (index.tsx)
+         ├── Level selection (LevelBox)
+         ├── → Stats, Settings, Instructions
+         └── → Game (with ?level=N param)
+              ↓
+         Game Screen (Game.tsx)
+              ├── generatesBoard(difficulty)
+              ├── GameBoard component manages game loop
+              └── On complete → saveCompletedGame() → Stats
+```
+
+### Style Pattern
+
+Every component follows this pattern:
+
+```typescript
+const { colors, styles } = useStyles(createStyles);
+
+const createStyles = (colors: TColors) =>
+  StyleSheet.create({
+    container: { backgroundColor: colors.bg },
+  });
+```
+
+---
+
+## State Management
+
+Three Zustand stores in `store/store_zustand.ts`:
+
+### useBoardStore
+
+Current game state.
+
+```typescript
+{
+  boardState: { boardStored: Board, solutionBoardStored: Board },
+  level: number,     // 1–4
+  factor: number,    // score multiplier
+  errors: number,
+  score: number,
+
+  // Actions
+  setBoardState(), setLevel(), setFactor(), setErrors(), setScore(), resetBoard()
+}
+```
+
+**Location:** `store/store_zustand.ts`
+
+### useNotificationMessageStore
+
+In-app toast notifications.
+
+```typescript
+{
+  notification: { message: string | null, type: 'warning'|'error'|'success'|null },
+  setNotification(), resetNotification()
+}
+```
+
+### useGameScoresStore
+
+Player statistics and historical scores.
+
+```typescript
+{
+  gameScore: { errorCount, points, level, time },
+  globalScores: { maxPoints, totalGames, perfectGames, goodGames, completedGames, totalTimePlay },
+  scoresByLevels: [{ level, name, maxPoints, totalGames, bestTime, streak }],
+
+  // Actions
+  setGameScore(), setGlobalScores(), setScoresByLevels(),
+  resetGameScores(),       // wipes DB via clearAllData()
+  loadFromDatabase()       // reads SQLite → populates store
+}
+```
+
+---
+
+## Routing
+
+| Route            | File                    | Description                        |
+| ---------------- | ----------------------- | ---------------------------------- |
+| `/`              | `app/index.tsx`         | Home/Welcome screen                |
+| `/Game`          | `app/Game.tsx`          | Game screen (`?level=N`)           |
+| `/Stats`         | `app/Stats.tsx`         | Statistics screen                  |
+| `/Settings`      | `app/Settings.tsx`      | Settings screen + version display (+ `__DEV__`-only "Test Sentry error" button) |
+| `/Instructions`  | `app/Instructions.tsx`  | Game instructions                  |
+| `/DesignPreview` | `app/DesignPreview.tsx` | Dev-only design preview (`__DEV__`)|
+
+**Navigation pattern:**
+
+```typescript
+import { useRouter, useLocalSearchParams } from "expo-router";
+
+router.push(`/Game?level=${level}`);
+const { level } = useLocalSearchParams();
+```
+
+---
+
+## Database
+
+### Technology
+
+- **Expo SQLite** + **Drizzle ORM** — all persistent data stored locally
+- **drizzle.config.ts:** schema `./store/schema.ts`, output `./drizzle`, dialect `sqlite`, driver `expo`
+
+### Schema (`store/schema.ts`) — 5 Tables
+
+| Table         | Purpose                                    |
+| ------------- | ------------------------------------------ |
+| `settings`    | Key-value settings (colorMode, vibEnabled) |
+| `gameScores`  | One row per completed game                 |
+| `globalStats` | Single aggregate row (id=1)                |
+| `levelStats`  | 4 rows, one per difficulty                 |
+| `savedGames`  | Optional in-progress game save/resume      |
+
+**gameScores columns:** id, level, points, timeSeconds, errorCount, isPerfect, isGood, lostStreak, completedAt
+
+**globalStats columns:** maxPoints, totalGames, perfectGames, goodGames, completedGames, totalTimePlay, updatedAt
+
+**levelStats columns:** id, level (unique), name, maxPoints, totalGames, bestTime, currentStreak, updatedAt
+
+### Service Layer (`store/dbServices.ts`)
+
+| Service              | Key methods                                             |
+| -------------------- | ------------------------------------------------------- |
+| `settingsService`    | get(key), set(key, value), remove(key)                  |
+| `gameScoresService`  | create(), getAll(), getByLevel(limit), getRecent(limit) |
+| `globalStatsService` | get(), update(), incrementAfterGame()                   |
+| `levelStatsService`  | getAll(), getByLevel(), update(), incrementAfterGame()  |
+| `savedGamesService`  | save(), load(), delete(), exists()                      |
+
+**`saveCompletedGame()`** — atomic helper: creates game record, updates global + level stats, calculates isPerfect (errors=0), isGood (errors≤3), lostStreak (errors>3).
+
+**`clearAllData()`** — wipes all scores and resets stats to zero.
+
+### DB Initialization (`app/_layout.tsx`)
+
+```typescript
+async function initializeDB(db) {
+  await migrate(db, migrations); // run Drizzle migrations
+  await seedInitialData(db); // insert 4 levelStats rows + 1 globalStats row
+  await loadFromDatabase(); // populate Zustand from DB
+}
+```
+
+---
+
+## Theming
+
+### Color System (`context/ColorModeContext.tsx`)
+
+- Detects OS scheme on mount via `useColorScheme()`
+- Checks `settingsService` for stored override
+- `toggleColorMode()` swaps and persists to DB
+- Provides merged color object: `COLORS[mode]` + `SHARED` + `BNW` + `ACCENT` + `SCHEMES`
+
+### Color Palettes (`constants/colors.ts`)
+
+| Palette        | Contents                                                                        |
+| -------------- | ------------------------------------------------------------------------------- |
+| `COLORS.light` | bg `#F7F8FF`, surface `#FFF`, text `#1A1A38`, border `#E3E5F7`, …               |
+| `COLORS.dark`  | bg `#0D0D1B`, surface `#17172B`, text `#EEEFFE`, border `#28284A`, …            |
+| `SHARED`       | button, primary, accept, danger, warning colors                                 |
+| `BNW`          | 11 grayscale shades                                                             |
+| `ACCENT`       | accentBase `#5B6AF0`, accentSoft `#818CF8`, accentLight `#EEEFFE`               |
+| `SCHEMES`      | Teal scheme: easy `#99F6E4`, medium `#2DD4BF`, hard `#0D9488`, expert `#134E4A` |
+
+### Usage
+
+```typescript
+import { useColorMode } from "@/context/ColorModeContext";
+const { colorMode, colors, toggleColorMode } = useColorMode();
+```
+
+---
+
+## Game Logic
+
+**File:** `utils/gameLogic.ts`
+
+### Core Functions
+
+| Function         | Signature                                  | Description                                                |
+| ---------------- | ------------------------------------------ | ---------------------------------------------------------- |
+| `generatesBoard` | `(difficulty: number) → {board, solution}` | Creates puzzle + solution; removes `difficulty × 81` cells |
+| `solvedBoard`    | `(board, row=0, col=0) → boolean`          | Recursive backtracking solver with shuffled number order   |
+| `isValid`        | `(board, row, col, num) → boolean`         | Validates row + col + 3×3 grid                             |
+| `checkGame`      | `(board) → boolean`                        | Returns true when all cells are non-null                   |
+| `checkRow`       | `(board, row, num?) → boolean`             | False if num found in row                                  |
+| `checkCol`       | `(board, col, num?) → boolean`             | False if num found in col                                  |
+| `checkGrid`      | `(board, row, col, num?) → boolean`        | False if num found in 3×3 grid                             |
+| `checkCell`      | `(board, row, col, num?) → value`          | Gets cell value                                            |
+
+### Data Types
+
+```typescript
+type CellProps = {
+  row: number; // 0–8
+  col: number; // 0–8
+  value: number | null; // 1–9 or null (empty)
+  editable: boolean; // user-modifiable
+};
+
+type Board = CellProps[][]; // 9×9
+```
+
+**Location:** `app/Game.tsx`
+
+### Difficulty Levels (`constants/levels.ts`)
+
+| Level | Name   | Difficulty | Clues | Score Multiplier |
+| ----- | ------ | ---------- | ----- | ---------------- |
+| 1     | Easy   | 0.54       | 3     | 24               |
+| 2     | Medium | 0.60       | 2     | 40               |
+| 3     | Hard   | 0.65       | 1     | 80               |
+| 4     | Expert | 0.70       | 1     | 150              |
+| TEST  | Test   | 0.05       | 5     | 10               |
+
+**`getLevels(style)`** enriches config with color schemes and display subtitles.
+
+---
+
+## Custom Hooks
+
+### useGameBoard (`hooks/useGameBoard.tsx`)
+
+All game logic extracted from `GameBoard` component.
+
+```typescript
+const { board, selectedCell, highlightedCells, rotatedCells, clueCell,
+        activeNumber, errorCell, remainingClues, score, errors, factor,
+        timer, formatTimer, notification, completedNumbers,
+        handleCellPress, handleClickNumberPad, handleClueCount,
+        handleGoBackAndSaveCurrent, ... } = useGameBoard(props);
+```
+
+- Manages full game loop: cell selection, number placement, error tracking, bonuses
+- Validates placement against `solutionBoard` (not board rules)
+- Saves game state on app background via `AppState` listener
+- Detects completed rows/cols/grids → bonus points + spin animation
+- Calls `saveCompletedGame()` on game completion
+- `calculateSameNumberCells(cell, board)` — highlights all board cells matching a selected filled cell's value
+- `cluetimeoutRef` — auto-clears clue number pad highlight after 5 seconds; cancelled immediately if user places the correct number
+- Wrong number placement deselects the cell and clears highlights
+- Non-editable cells can be selected for reference; pressing a number pad button while one is selected deselects it, sets `activeNumber` to the pressed number (highlighting matching cells), and shows "Select an empty cell first"
+- Streak-broke modal fires exactly once at `errors === 4`; subsequent errors only trigger the "Invalid number" notification
+
+### useHaptic (`hooks/useHaptic.tsx`)
+
+```typescript
+const { onClickHapticHeavy, onClickHapticMedium, onGameCompleteHaptic, vibEnabled, setVibEnabled } =
+  useHaptic();
+```
+
+- Loads `vibEnabled` from `settingsService` on mount
+- `onClickHapticHeavy` / `onClickHapticMedium` — `Haptics.impactAsync()` for cell interactions
+- `onGameCompleteHaptic` — `Haptics.notificationAsync(Success)` — distinct triple-pulse pattern for game complete
+- `setVibEnabled` persists to DB
+
+### useStyles (`hooks/useStyles.tsx`)
+
+```typescript
+const { colors, styles } = useStyles(createStyles);
+// createStyles: (colors: TColors) => StyleSheet object
+```
+
+- Generic `useStyles<T>(factory)` hook
+- Memoized on color mode changes
+
+### useTimer (`hooks/useTimer.tsx`)
+
+```typescript
+const { timer, setTimer, timerRunning, setTimerRunning, formatTimer, timerMultiply } = useTimer();
+```
+
+- Counts seconds while `timerRunning = true`
+- `formatTimer()` → `"MM:SS"`
+- `timerMultiply` increments every 30 seconds (time penalty for scoring)
+
+### useLevel (`hooks/useLevel.tsx`)
+
+```typescript
+const { levelString, clueCount, scoreMultiply, difficulty } = useLevel(levelId);
+```
+
+- Memoized lookup in `LEVEL_CONFIG`
+- Falls back to `TEST_LEVEL` for unknown ids
+
+### useLoadSound (`hooks/useLoadSound.tsx`)
+
+```typescript
+const { playSound, soundEnabled, setSoundEnabled } = useLoadSound();
+```
+
+- Loads `assets/sounds/select-3124.wav`
+- Resets to start on each call
+- `setSoundEnabled(value)` updates local state and persists to SQLite in one call
+
+---
+
+## Components
+
+### Grid
+
+#### GameBoard (`components/grid/GameBoard.tsx`)
+
+Presentational component — all logic delegated to `useGameBoard` hook.
+
+**Props:** `{ generatedBoard, solution, level, initialTimer?, initialClues?, initialTimerMultiplier? }`
+
+- Renders board grid, score card, number pad, clue row, modals
+- Consumes everything from `useGameBoard(props)`
+- No local state or business logic
+
+#### NumberCell (`components/grid/NumberCell.tsx`)
+
+Individual 9×9 grid cell with Reanimated animations (rotation + scale).
+
+**Props:** `{ cell, selected, highlighted, rotatesCells, editable, onPress, rotate, setRotate }`
+
+- Thicker borders at 3×3 grid boundaries
+- Selected: accent background; Highlighted: soft accent background
+
+#### NumberPad (`components/grid/NumberPad.tsx`)
+
+Row of 9 number buttons.
+
+**Props:** `{ onPress(number), clueCell }` — `clueCell` highlights the active clue number.
+
+### Settings
+
+#### SettingsBlock (`components/settings/SettingsBlock.tsx`)
+
+Container for all settings toggles: color mode, vibration, sound. Uses SVG icons.
+
+#### SettingsCard (`components/settings/SettingsCard.tsx`)
+
+**Props:** `{ title, value, icon: ReactElement, onPress }`
+
+### Shared
+
+#### ErrorBoundary (`components/shared/ErrorBoundary.tsx`)
+
+Class component error boundary. Catches render errors in the component tree, reports them via `Sentry.captureException`, and shows a "Try again" fallback screen.
+
+**Props:** `{ children: ReactNode }`
+
+#### ConfirmationModal (`components/shared/ConfirmationModal.tsx`)
+
+Multi-purpose modal.
+
+**Props:** `{ visible, title, icon, content, content2, cancelText, acceptText, isFinishedModal, finishedData }`
+
+- `finishedData: { score, timer, errors }` — when `isFinishedModal=true`, renders 3 stat boxes
+- 70% dark overlay
+
+#### NotificationModal (`components/shared/NotificationModal.tsx`)
+
+Toast-style in-app notification, driven by `useNotificationMessageStore`.
+
+#### AppText (`components/shared/AppText.tsx`)
+
+Drop-in replacement for React Native's `<Text>` with `allowFontScaling={false}` always set. Used throughout the app instead of the bare `<Text>` component. Required because React 19 dropped `defaultProps` support for function components, making the global `Text.defaultProps` hack ineffective. `<AnimatedText>` in `NumberCell.tsx` has `allowFontScaling={false}` applied directly since it wraps RN's `Text` via `Animated.createAnimatedComponent`.
+
+#### ButtonNav / ButtonBack (`components/shared/`)
+
+`ButtonNav` — full-width bordered navigation button with haptic feedback.
+`ButtonBack` — minimal left-aligned back button with `‹` arrow.
+
+### Stats
+
+#### GlobalScores (`components/stats/GlobalScores.tsx`)
+
+Renders 6 `GlobalStatsCard` components in a 2-column grid from `useGameScoresStore().globalScores`.
+
+#### GlobalStatsCard (`components/stats/GlobalStatsCard.tsx`)
+
+**Props:** `{ title, value }` — simple 2-col grid item.
+
+#### ScoresByLevel (`components/stats/ScoresByLevel.tsx`)
+
+Maps over `scoresByLevels`, renders `LevelStatCard` for each.
+
+#### LevelStatCard (`components/stats/LevelStatCard.tsx`)
+
+Expandable card with colored left bar.
+
+- Collapsed: level name + max points
+- Expanded: 4 tiles (best time, max points, games, streak)
+
+### Root
+
+#### LevelBox (`components/levels/LevelBox.tsx`)
+
+Pressable level cards on home screen. Maps over `getLevels(SCHEMES)`.
+Navigates to `/Game?level=N` with haptic feedback.
+
+---
+
+## Constants
+
+| File             | Purpose                                                       |
+| ---------------- | ------------------------------------------------------------- |
+| `colors.ts`      | COLORS, SHARED, BNW, ACCENT, SCHEMES                          |
+| `dimensions.ts`  | SW, H_PAD=16, BOARD_WIDTH, CELL_SIZE, PAD_GAP=6, PAD_SIZE     |
+| `levels.ts`      | LEVEL_CONFIG (1–4 + TEST), getLevels(style), LevelConfig type, LEVEL_UNLOCK_GAMES (=3), isLevelLocked(levelId, scoresByLevels) |
+| `scoring.ts`     | ROW/COL/GRID/CLUE/ERROR multiplier constants                  |
+| `shadows.ts`     | SHADOW — 5 boxShadow CSS string presets (standard→extralarge) |
+| `textVar.ts`     | textVar — ~22 font size presets (smallLight → titleBold)      |
+| `types.ts`       | ColorModeProps, StylesModeProps, LevelSchemeProps, TColors    |
+| `initialGrid.ts` | EMPTY_GRID_STATE (9×9 null grid), numbersPad ([1–9])          |
+
+---
+
+## Utils
+
+### gameLogic.ts
+
+Core Sudoku algorithms. See [Game Logic](#game-logic) section for details.
+
+Exports: `isValid`, `generatesBoard`, `checkGame`, `checkRow`, `checkCol`, `checkGrid`, `checkCell`
+
+### formatters.ts
+
+- `formatSeconds(seconds)` — `"MM:SS m"` under 1 hour, `"HH:MM hs"` under 1 day, `"DD ds\nHH:MM hs"` from 1 day up (used for total play time)
+- `formatDecimal` — `Intl.NumberFormat("en-US", { maximumFractionDigits: 2 })`
+
+### migrateSettings.ts
+
+One-time migration from AsyncStorage to SQLite on first launch after upgrade.
+
+- Reads `colorMode` and `vibEnabled` from AsyncStorage
+- Writes to `settingsService`
+- Sets a `MIGRATION_KEY` flag to prevent re-running
+
+### databaseBackup.ts
+
+```typescript
+exportDatabaseToJSON(); // exports gameScores + globalStats + levelStats
+shareBackup(); // triggers Expo Sharing share sheet with JSON file
+```
+
+---
+
+## Scripts
+
+```bash
+npm start           # Start Expo dev server
+npm run android     # Run on Android emulator
+npm run ios         # Run on iOS Simulator
+npm run web         # Run in browser
+npm run lint        # Run ESLint
+npm run typecheck   # tsc --noEmit
+npm test            # Jest unit tests (__test__/)
+npm run test:e2e    # Maestro flows (maestro test .maestro/) — needs a running device/simulator with the app installed
+npm run reset-project  # Reset to starter template
+```
+
+---
+
+## Assets
+
+| Path                    | Contents                                                                     |
+| ----------------------- | ---------------------------------------------------------------------------- |
+| `assets/fonts/`         | SpaceMono-Bold.ttf (loaded); SpaceMono-Regular.ttf (present but unused)      |
+| `assets/images/splash/` | sudoku_icon_v2.png                                                           |
+| `assets/images/icon/`   | adaptive-iconv2.png                                                          |
+| `assets/screenshots/`   | 12 screenshots for README and App Store listing                              |
+| `assets/sounds/`        | select-3124.wav (UI interaction sound)                                       |
+| `assets/svgs/`          | colorMode.svg, soundDisabled/Enabled.svg, vibDisabled/Enabled.svg + index.ts |
+
+SVG exports from `assets/svgs/index.ts`: `ColorModeIcon`, `SoundDisabledIcon`, `SoundEnabledIcon`, `VibDisabledIcon`, `VibEnabledIcon`
+
+---
+
+## Development
+
+### Prerequisites
+
+- Node.js (Latest LTS)
+- Expo CLI
+- iOS Simulator (Mac) or Android Emulator
+
+### Setup
+
+```bash
+npm install
+npx expo start
+```
+
+### CNG — Native folders
+
+`android/` and `ios/` are gitignored. Regenerate them with:
+
+```bash
+npx expo prebuild --clean
+```
+
+EAS Build runs this automatically. Never commit the native folders.
+
+### EAS Build
+
+```bash
+eas build --profile development --platform ios    # development build
+eas build --profile production --platform ios     # production build
+eas submit --platform ios --profile production    # submit to App Store
+```
+
+### CI/CD Pipeline (EAS Workflows)
+
+Three workflows in `.eas/workflows/`, run on Expo's infrastructure (not GitHub Actions):
+
+| Workflow          | Trigger                                    | What it does                                                  |
+| ------------------ | ------------------------------------------- | --------------------------------------------------------------- |
+| `ci-fast.yaml`     | Push to `main`, any pull request            | Lint + typecheck + Jest                                         |
+| `e2e-tests.yaml`   | PR labeled `run-e2e`, or manual dispatch    | Builds iOS + Android on the `e2e-test` profile                  |
+| `release.yaml`     | Tag push (`v*`), or manual dispatch         | `type: build` on `production` profile chained to `type: submit` |
+
+- Releases are **never** triggered automatically by a merge to `main` — only an explicit version tag (e.g. `v0.1.3`) or manual dispatch ships a build.
+- `release.yaml` runs `EXPO_DEBUG: "1"` permanently on both submit jobs to surface credential errors.
+- iOS submissions land in TestFlight; App Review submission and public release are manual via App Store Connect.
+- Android submissions land on the **Internal testing** track by default (`eas.json`'s `submit.production` has no `android` block); the real testers are on a separate **Closed testing** track and require manually promoting the build in Play Console.
+- Release flow: bump `app.json` version → commit → tag `vX.Y.Z` → push tag → `release.yaml` builds + submits automatically.
+
+### Error Monitoring (Sentry)
+
+- `Sentry.init()` runs at module level in `app/_layout.tsx`; `environment` is `"development"` under `__DEV__`, else `"production"`; `sendDefaultPii: false`; `enableLogs: true`
+- The root layout is exported wrapped in `Sentry.wrap(...)`; DB init errors in `_layout.tsx` and `ErrorBoundary` both call `Sentry.captureException`
+- Source maps: `@sentry/react-native/expo` config plugin in `app.json` (org `juancastro`, project `expo-sudoku-app`) + `getSentryExpoConfig` in `metro.config.js`
+- Settings screen has a `__DEV__`-only "Test Sentry error" button to verify event delivery
+
+### Testing
+
+**Unit (Jest):** `npm test`
+
+- `jest.config.js`: `jest-expo` preset; matches `**/__test__/**/*.test.ts(x)`
+- `moduleNameMapper` swaps `@/hooks/useStyles`, `@/context/ColorModeContext`, `expo-audio` and `react-native-reanimated` for files in `__mocks__/`, then maps `@/*` to the root
+- `expo-modules-core` is a direct dependency so Jest can hoist it (see Tech Stack)
+- Runs in CI via `ci-fast.yaml` together with lint and typecheck
+
+**E2E (Maestro):** `npm run test:e2e`
+
+- Flows: `smoke.yaml` (launch → Easy game loads), `gameplay.yaml` (cell + clue), `settings.yaml` (sound toggle), `stats.yaml` (`clearState` → empty state)
+- Every flow taps "Let's play!" first to dismiss the onboarding modal
+- Run locally against a simulator/emulator; not part of `ci-fast.yaml`. Per-level stats states can't be covered with Maestro (they'd need full completed games)
+
+### Dev-Only Screens
+
+- **DesignPreview** (`/DesignPreview`) — design token showcase with tabs: home, game, stats, tokens, modals. Shows full color palette including 7 schemes (Violet, Sky, Teal, Rose, Amber, Emerald, Coral). Route is gated behind `__DEV__` in `_layout.tsx` and not accessible in production builds.
+
+### Drizzle Migrations
+
+```bash
+npx drizzle-kit generate    # generate migration files from schema
+npx drizzle-kit migrate     # apply migrations
+```
+
+Migrations auto-run at app startup via `initializeDB()`.
+
+### Type Safety
+
+- TypeScript strict mode
+- `"jsx": "react-native"` declared explicitly in `tsconfig.json` (not only inherited from base)
+- `@/*` path alias maps to project root
+- Type definitions in `constants/types.ts` and `store/types.ts`
+
+---
+
+## Technical Notes
+
+### Known Items
+
+1. **SCHEMES constant:** Only Teal is implemented; Violet and Sky are commented out in `constants/colors.ts`
+2. **Database backup / reset stats:** `utils/databaseBackup.ts` and `resetGameScores()` are fully implemented but have no UI entry point in Settings yet
+
+### Code Conventions
+
+1. All styled components use `useStyles(createStyles)` pattern with `TColors`-typed factory
+2. All persistent settings use `settingsService` (SQLite), not AsyncStorage
+3. Game stats always go through `saveCompletedGame()` for atomic DB writes
+4. Zustand stores are thin (no business logic); logic lives in hooks and utils
+5. Haptics and sounds always check user preferences before firing
+6. Never use RN's `<Text>` directly — always use `<AppText>` from `components/shared/AppText.tsx` to prevent device font size accessibility settings from scaling app text (React 19 broke the `Text.defaultProps` global approach)
+
+---
+
+## Support
+
+- [Expo Docs](https://docs.expo.dev/)
+- [Expo Router](https://docs.expo.dev/router/introduction)
+- [Zustand](https://github.com/pmndrs/zustand)
+- [Drizzle ORM](https://orm.drizzle.team/)
+- [React Native Reanimated](https://docs.swmansion.com/react-native-reanimated/)
