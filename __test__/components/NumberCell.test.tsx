@@ -11,14 +11,14 @@ const makeCell = (overrides: Partial<CellProps> = {}): CellProps => ({
 });
 
 describe("NumberCell", () => {
-  it("renders the cell value when it has one", () => {
-    const { getByText } = render(<NumberCell cell={makeCell({ value: 7 })} onPress={jest.fn()} />);
+  it("renders the cell value when it has one", async () => {
+    const { getByText } = await render(<NumberCell cell={makeCell({ value: 7 })} onPress={jest.fn()} />);
 
     expect(getByText("7")).toBeTruthy();
   });
 
-  it("renders empty when value is null", () => {
-    const { queryByText } = render(
+  it("renders empty when value is null", async () => {
+    const { queryByText } = await render(
       <NumberCell cell={makeCell({ value: null })} onPress={jest.fn()} />,
     );
 
@@ -27,12 +27,12 @@ describe("NumberCell", () => {
     }
   });
 
-  it("calls onPress with the correct cell when pressed", () => {
+  it("calls onPress with the correct cell when pressed", async () => {
     const mockOnPress = jest.fn();
     const cell = makeCell({ row: 3, col: 4, value: 2 });
-    const { getByText } = render(<NumberCell cell={cell} onPress={mockOnPress} />);
+    const { getByText } = await render(<NumberCell cell={cell} onPress={mockOnPress} />);
 
-    fireEvent.press(getByText("2"));
+    await fireEvent.press(getByText("2"));
 
     expect(mockOnPress).toHaveBeenCalledWith(cell);
   });

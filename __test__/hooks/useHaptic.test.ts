@@ -26,7 +26,7 @@ beforeEach(() => {
 
 describe("useHaptic", () => {
   it("defaults vibEnabled to true when no stored value", async () => {
-    const { result } = renderHook(() => useHaptic());
+    const { result } = await renderHook(() => useHaptic());
 
     await act(async () => {});
 
@@ -36,18 +36,18 @@ describe("useHaptic", () => {
   it("loads vibEnabled=false from settingsService on mount", async () => {
     mockGet.mockResolvedValue("false");
 
-    const { result } = renderHook(() => useHaptic());
+    const { result } = await renderHook(() => useHaptic());
     await act(async () => {});
 
     expect(result.current.vibEnabled).toBe(false);
   });
 
   it("calls Haptics.impactAsync when vibEnabled is true and Heavy haptic fires", async () => {
-    const { result } = renderHook(() => useHaptic());
+    const { result } = await renderHook(() => useHaptic());
 
     await act(async () => {});
 
-    act(() => {
+    await act(() => {
       result.current.onClickHapticHeavy();
     });
 
@@ -58,11 +58,11 @@ describe("useHaptic", () => {
   it("does NOT call Haptics when vibEnabled is false", async () => {
     mockGet.mockResolvedValue("false");
 
-    const { result } = renderHook(() => useHaptic());
+    const { result } = await renderHook(() => useHaptic());
 
     await act(async () => {});
 
-    act(() => {
+    await act(() => {
       result.current.onClickHapticHeavy();
     });
 
@@ -70,10 +70,10 @@ describe("useHaptic", () => {
   });
 
   it("calls Haptics with Medium style for onClickHapticMedium", async () => {
-    const { result } = renderHook(() => useHaptic());
+    const { result } = await renderHook(() => useHaptic());
     await act(async () => {});
 
-    act(() => {
+    await act(() => {
       result.current.onClickHapticMedium();
     });
 
@@ -81,10 +81,10 @@ describe("useHaptic", () => {
   });
 
   it("persists new value vie settingsService.set when vibEnabled is called", async () => {
-    const { result } = renderHook(() => useHaptic());
+    const { result } = await renderHook(() => useHaptic());
     await act(async () => {});
 
-    act(() => {
+    await act(() => {
       result.current.setVibEnabled(false);
     });
 
