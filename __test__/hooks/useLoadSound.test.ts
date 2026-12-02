@@ -18,6 +18,7 @@ const mockSeekTo = jest.fn();
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockGet.mockResolvedValue(null);
 
   (useAudioPlayer as jest.Mock).mockReturnValue({
     play: mockPlay,
