@@ -15,7 +15,15 @@ module.exports = {
     quad: jest.fn(),
     cubic: jest.fn(),
   },
-  useSharedValue: jest.fn((init) => ({ value: init })),
+  // useSharedValue: jest.fn((init) => ({ value: init })),
+  useSharedValue: jest.fn((init) => {
+    const sv = { value: init };
+    sv.get = () => sv.value;
+    sv.set = (v) => {
+      sv.value = typeof v === "function" ? v(sv.value) : v;
+    };
+    return sv;
+  }),
   useAnimatedStyle: jest.fn((fn) => ({})),
   withTiming: jest.fn((toValue) => toValue),
   withRepeat: jest.fn((animation) => animation),
