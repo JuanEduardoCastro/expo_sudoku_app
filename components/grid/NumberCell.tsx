@@ -51,23 +51,24 @@ const NumberCell = ({
   });
 
   useEffect(() => {
-    if (rotate === true) {
-      scale.value = withSequence(
-        withTiming(1.3, { duration: 100, easing: Easing.out(Easing.quad) }),
-        withTiming(1, { duration: 100, easing: Easing.in(Easing.quad) }),
-      );
-      rotation.value = withRepeat(
-        withTiming(360, { duration: 800, easing: Easing.inOut(Easing.cubic) }),
-        1,
-        false,
-      );
-    }
-    return () => {
-      setTimeout(() => {
-        rotation.value = 0;
-        setRotate && setRotate(false);
-      }, 830);
-    };
+    if (!rotate) return;
+
+    scale.value = withSequence(
+      withTiming(1.3, { duration: 100, easing: Easing.out(Easing.quad) }),
+      withTiming(1, { duration: 100, easing: Easing.in(Easing.quad) }),
+    );
+    rotation.value = withRepeat(
+      withTiming(360, { duration: 800, easing: Easing.inOut(Easing.cubic) }),
+      1,
+      false,
+    );
+
+    const timeoutId = setTimeout(() => {
+      rotation.value = 0;
+      setRotate && setRotate(false);
+    }, 830);
+
+    return () => clearTimeout(timeoutId);
   }, [rotate]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
