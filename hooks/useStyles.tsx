@@ -1,14 +1,8 @@
-import { TColors } from "@/constants/types";
+import { NamedStyles, Styles, TColors } from "@/constants/types";
 import { useColorMode } from "@/context/ColorModeContext";
 import { useMemo } from "react";
-import { StyleSheet } from "react-native";
 
-export interface Styles<T extends StyleSheet.NamedStyles<T>> {
-  colors: TColors;
-  styles: T;
-}
-
-export default function <T extends StyleSheet.NamedStyles<T>>(
+export default function <T extends NamedStyles<T>>(
   createStyles: (colors: TColors) => T,
 ): Styles<T> {
   const { colors } = useColorMode();
