@@ -9,22 +9,22 @@ const baseProps = {
 };
 
 describe("ConfirmationModal", () => {
-  it("renders the title", () => {
-    const { getByText } = render(<ConfirmationModal {...baseProps} />);
+  it("renders the title", async () => {
+    const { getByText } = await render(<ConfirmationModal {...baseProps} />);
 
     expect(getByText("Are you Sure?")).toBeTruthy();
   });
 
-  it("renders content text when isFinishedModal is false", () => {
-    const { getByText } = render(
+  it("renders content text when isFinishedModal is false", async () => {
+    const { getByText } = await render(
       <ConfirmationModal {...baseProps} content={"This will delete everything."} />,
     );
 
     expect(getByText("This will delete everything.")).toBeTruthy();
   });
 
-  it("render score, time and errors when isFinishedModal is true", () => {
-    const { getByText } = render(
+  it("render score, time and errors when isFinishedModal is true", async () => {
+    const { getByText } = await render(
       <ConfirmationModal
         {...baseProps}
         isFinishedModal
@@ -43,30 +43,30 @@ describe("ConfirmationModal", () => {
     expect(getByText("1")).toBeTruthy();
   });
 
-  it("calls acceptOnPress when the accept button is pressed", () => {
+  it("calls acceptOnPress when the accept button is pressed", async () => {
     const mockAccept = jest.fn();
-    const { getByText } = render(
+    const { getByText } = await render(
       <ConfirmationModal {...baseProps} acceptText={"Confirm"} acceptOnPress={mockAccept} />,
     );
 
-    fireEvent.press(getByText("Confirm"));
+    await fireEvent.press(getByText("Confirm"));
 
     expect(mockAccept).toHaveBeenCalledTimes(1);
   });
 
-  it("calls cancelOnPress when the cancel button is pressed", () => {
+  it("calls cancelOnPress when the cancel button is pressed", async () => {
     const mockCancel = jest.fn();
-    const { getByText } = render(
+    const { getByText } = await render(
       <ConfirmationModal {...baseProps} cancelText={"Cancel"} cancelOnPress={mockCancel} />,
     );
 
-    fireEvent.press(getByText("Cancel"));
+    await fireEvent.press(getByText("Cancel"));
 
     expect(mockCancel).toHaveBeenCalledTimes(1);
   });
 
-  it("does not render cancel button when isFinishedModal is null", () => {
-    const { queryByText } = render(<ConfirmationModal {...baseProps} cancelText={null} />);
+  it("does not render cancel button when isFinishedModal is null", async () => {
+    const { queryByText } = await render(<ConfirmationModal {...baseProps} cancelText={null} />);
 
     expect(queryByText("Cancel")).toBeNull();
   });

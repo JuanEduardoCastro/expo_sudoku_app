@@ -2,13 +2,13 @@
 
 ## Project Overview
 
-A feature-rich Sudoku mobile application built with React Native and Expo SDK 55. The app provides a complete Sudoku gaming experience with multiple difficulty levels, score tracking, statistics, sound effects, haptic feedback, and theme support.
+A feature-rich Sudoku mobile application built with React Native and Expo SDK 58. The app provides a complete Sudoku gaming experience with multiple difficulty levels, score tracking, statistics, sound effects, haptic feedback, and theme support.
 
 **Version:** 0.1.3
-**Platform:** iOS, Android, Web
+**Platform:** iOS (minimum 16.4), Android, Web
 **Bundle ID (iOS):** com.juancastro.sudokuapp
 **Package (Android):** com.juancastro.sudokuapp
-**Documentation Updated:** 2026-12-02
+**Documentation Updated:** 2026-12-04
 
 ---
 
@@ -37,47 +37,40 @@ A feature-rich Sudoku mobile application built with React Native and Expo SDK 55
 
 ### Core Framework
 
-- **React:** 19.2.0
-- **React Native:** 0.83.10
-- **Expo SDK:** 55.0.32
-- **Expo Router:** 55.0.18 (File-based routing)
-- **TypeScript:** 5.9.2
+- **React:** 19.3.0
+- **React Native:** 0.88.1 (strict TypeScript API — only root `react-native` exports; no deep imports)
+- **Expo SDK:** 58.1.1
+- **Expo Router:** 58.0.34 (File-based routing; no longer built on React Navigation)
+- **TypeScript:** 6.0.3
+- **Node:** ≥ 22.13 or ≥ 24.3 (SDK 58 requirement)
 
 ### State Management
 
-- **Zustand:** 5.0.8
+- **Zustand:** 5.1.0
 
 ### Database
 
-- **Expo SQLite:** 55.0.20
-- **Drizzle ORM:** 0.45.2
-- **Drizzle Kit:** 0.31.0
+- **Expo SQLite:** 58.0.18
+- **Drizzle ORM:** 0.45.4
+- **Drizzle Kit:** 0.31.11
 
 ### Navigation
 
-- **Expo Router:** File-based routing
-- **React Navigation:** 7.1.6
-- **React Navigation Bottom Tabs:** 7.3.10
+- **Expo Router:** File-based routing (Stack only). No `@react-navigation/*` packages are installed directly — removed during the SDK 56 upgrade (unused)
 
 ### UI & Styling
 
-- **React Native SVG:** 15.15.3
-- **Expo Symbols:** 1.0.7
-- **Expo Blur:** 15.0.7
+- **React Native SVG:** 15.16.0
 
 ### Native Features
 
-- **Expo Haptics:** 55.0.18
-- **Expo Audio:** 55.0.18
-- **Expo Font:** 55.0.8
-- **Expo Image:** 55.0.8
-- **React Native Reanimated:** 4.2.1
-- **React Native Gesture Handler:** 2.30.0
-- **React Native Worklets:** 0.7.4
-- **Expo Modules Core:** 55.0.27 (direct dep — required for Jest hoisting; expo-doctor's "should not be installed directly" warning is expected)
-- **babel-preset-expo:** 55.0.25 (direct devDependency — `babel.config.js` needs it at the root of `node_modules`; npm stopped hoisting it after the 2026-12-02 SDK patch update)
-
-Never run `npm audit fix --force`: it "fixes" by downgrading Expo to SDK 52. Remaining audit findings are build/dev tooling, except `query-string` via `expo-router`, which needs a newer SDK.
+- **Expo Haptics:** 58.0.8
+- **Expo Audio:** 58.0.12
+- **Expo Font:** 58.0.12
+- **React Native Reanimated:** 4.7.1
+- **React Native Worklets:** 0.13.0 (must match Reanimated — never exclude it from `expo install`)
+- **React Native Gesture Handler:** 3.3.0 (not imported directly)
+- **babel-preset-expo:** 58.0.28 (direct dependency — `babel.config.js` needs it at the root of `node_modules`)
 
 ### Storage & Export
 
@@ -87,13 +80,22 @@ Never run `npm audit fix --force`: it "fixes" by downgrading Expo to SDK 52. Rem
 
 ### Monitoring
 
-- **Sentry React Native:** 8.22.0 (excluded from `expo install` version checks in `package.json`)
+- **Sentry React Native:** 8.28.1 (managed by `expo install` like any SDK package — no `expo.install.exclude` anymore)
 
 ### Testing
 
-- **Jest:** 29.7 with `jest-expo` 55 preset
-- **React Native Testing Library:** 13.3.3
+- **Jest:** 30.5 with `jest-expo` 58 preset + `@react-native/jest-preset` 0.88.1
+- **React Native Testing Library:** 14.1.1 with `test-renderer` 1.3.2 (replaces `react-test-renderer`)
 - **Maestro:** E2E flows in `.maestro/` (CLI installed separately, not an npm dep)
+
+### Dependency rules (learned in the SDK 55 → 58 upgrade, 2026-12)
+
+- Upgrade one SDK at a time: `npx expo install expo@~N.x.y`, then `npx expo install --fix`, then `npx expo-doctor` (target: 20/20)
+- `@react-native/jest-preset` must equal the `react-native` version exactly — change it in `package.json` **before** `--fix`, or npm fails with ERESOLVE
+- `test-renderer` minor line follows React's minor (React 19.3 → `test-renderer` 1.3)
+- If `--fix` stops half-way with ERESOLVE against old versions, finish `package.json` by hand and regenerate the lockfile (`rm -rf node_modules package-lock.json && npm install`)
+- Never run `npm audit fix --force`: it "fixes" by downgrading Expo to an old SDK
+- `expo-modules-core` is no longer a direct dependency (Jest works without it since SDK 58)
 
 ---
 
@@ -807,7 +809,8 @@ Three workflows in `.eas/workflows/`, run on Expo's infrastructure (not GitHub A
 
 - `jest.config.js`: `jest-expo` preset; matches `**/__test__/**/*.test.ts(x)`
 - `moduleNameMapper` swaps `@/hooks/useStyles`, `@/context/ColorModeContext`, `expo-audio` and `react-native-reanimated` for files in `__mocks__/`, then maps `@/*` to the root
-- `expo-modules-core` is a direct dependency so Jest can hoist it (see Tech Stack)
+- RNTL 14 API is async: always `await render(...)`, `await renderHook(...)`, `await fireEvent.press(...)`, `await act(...)` inside `async` tests (migrated with the official `rntl-v14-async-functions` codemod)
+- The Reanimated mock's `useSharedValue` supports `.value`, `.get()` and `.set()`
 - Runs in CI via `ci-fast.yaml` together with lint and typecheck
 
 **E2E (Maestro):** `npm run test:e2e`
@@ -853,6 +856,14 @@ Migrations auto-run at app startup via `initializeDB()`.
 4. Zustand stores are thin (no business logic); logic lives in hooks and utils
 5. Haptics and sounds always check user preferences before firing
 6. Never use RN's `<Text>` directly — always use `<AppText>` from `components/shared/AppText.tsx` to prevent device font size accessibility settings from scaling app text (React 19 broke the `Text.defaultProps` global approach)
+7. Reanimated shared values: use `.get()` / `.set()` outside worklets, not `.value =` — `eslint-plugin-react-hooks` 7 (React Compiler rules, via `eslint-config-expo`) flags `.value` assignments as `react-hooks/immutability`
+8. Only import types from the root `react-native` package (RN 0.88 strict TypeScript API). `StyleSheet.NamedStyles` no longer exists — the project defines its own `NamedStyles<T>` in `constants/types.ts` (used by `useStyles`). Use `StyleSheet.absoluteFill`, not the removed `absoluteFillObject`
+
+### Native platform notes
+
+- **iOS:** minimum iOS 16.4 (since SDK 56). SDK 58's prebuild generates `SceneDelegate.swift` + `UIApplicationSceneManifest` (scene-based lifecycle required by the iOS 27 SDK) — nothing to configure; don't set `ios.enableSceneSupport`
+- **Android:** R8 minification is on by default for release builds since SDK 58 — always smoke-test a release build (`npx expo run:android --variant release`) after native dependency changes
+- `app.json` plugins no longer list `expo-image` (it was only a transitive dependency of expo-router ≤ 55); `expo-status-bar` plugin was added by `expo install --fix` on SDK 57
 
 ---
 

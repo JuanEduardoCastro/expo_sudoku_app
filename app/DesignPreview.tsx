@@ -1699,7 +1699,7 @@ const s = StyleSheet.create({
     paddingVertical: 32,
   },
   modalBackdrop: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     borderRadius: 20,
   },
   modalCard: {

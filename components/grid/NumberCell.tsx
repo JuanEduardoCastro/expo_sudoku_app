@@ -46,25 +46,25 @@ const NumberCell = ({
 
   const animatedStyle = useAnimatedStyle(() => {
     return {
-      transform: [{ rotate: `${rotation.value}deg` }, { scale: scale.value }],
+      transform: [{ rotate: `${rotation.get()}deg` }, { scale: scale.get() }],
     };
   });
 
   useEffect(() => {
     if (!rotate) return;
 
-    scale.value = withSequence(
-      withTiming(1.3, { duration: 100, easing: Easing.out(Easing.quad) }),
-      withTiming(1, { duration: 100, easing: Easing.in(Easing.quad) }),
+    scale.set(
+      withSequence(
+        withTiming(1.3, { duration: 100, easing: Easing.out(Easing.quad) }),
+        withTiming(1, { duration: 100, easing: Easing.in(Easing.quad) }),
+      ),
     );
-    rotation.value = withRepeat(
-      withTiming(360, { duration: 800, easing: Easing.inOut(Easing.cubic) }),
-      1,
-      false,
+    rotation.set(
+      withRepeat(withTiming(360, { duration: 800, easing: Easing.inOut(Easing.cubic) }), 1, false),
     );
 
     const timeoutId = setTimeout(() => {
-      rotation.value = 0;
+      rotation.set(0);
       setRotate && setRotate(false);
     }, 830);
 
