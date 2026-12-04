@@ -20,7 +20,7 @@ const Index = () => {
   const { scoresByLevels } = useGameScoresStore();
 
   const [warningModal, setWarningModal] = useState(false);
-  const [onboardingModal, setOnboardingModal] = useState(true);
+  const [onboardingModal, setOnboardingModal] = useState(false);
   const [pendingLevel, setPendingLevel] = useState<number | null>(null);
   const [lockedModal, setLockedModal] = useState(false);
   const [lockedLevel, setLockedLevel] = useState<number | null>(null);
@@ -41,7 +41,7 @@ const Index = () => {
   useEffect(() => {
     const checkOnboarding = async () => {
       const hasSeenOnboarding = await settingsService.get("hasSeenOnboarding");
-      if (!hasSeenOnboarding) {
+      if (hasSeenOnboarding !== "true") {
         setOnboardingModal(true);
       }
     };
