@@ -54,8 +54,8 @@ A feature-rich Sudoku app for iOS and Android built with React Native and Expo. 
 
 | Layer      | Technology                      |
 | ---------- | ------------------------------- |
-| Framework  | React Native 0.83 + Expo SDK 55 |
-| Language   | TypeScript 5.9 (strict mode)    |
+| Framework  | React Native 0.88 + Expo SDK 58 |
+| Language   | TypeScript 6.0 (strict mode)    |
 | Navigation | Expo Router (file-based)        |
 | State      | Zustand 5                       |
 | Database   | Expo SQLite + Drizzle ORM       |
@@ -111,8 +111,8 @@ assets/       # Fonts, images, sounds, SVGs
 
 ### Prerequisites
 
-- Node.js (LTS)
-- Expo CLI — `npm install -g expo-cli`
+- Node.js 22.13+ or 24.3+
+- Expo CLI runs locally through `npx expo` (no global install needed)
 - iOS Simulator (Mac) or Android Emulator
 
 ### Install
