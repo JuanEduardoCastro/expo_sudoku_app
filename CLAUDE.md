@@ -222,7 +222,7 @@ expo_sudoku_app/
 
 - **4 Difficulty Levels:** Easy, Medium, Hard, Expert
 - **Level Lock:** Easy and Medium are always open; Hard and Expert unlock after completing `LEVEL_UNLOCK_GAMES` (3) games on the previous level. A locked card shows "🔒 Complete 3 games to unlock"; tapping it opens a modal with progress (`N/3`). Logic in `isLevelLocked()` (`constants/levels.ts`), used by `LevelBox` and `app/index.tsx`
-- **Onboarding Modal:** "Welcome to SUDOKU" modal on Home. "Show me how!" sets `hasSeenOnboarding="true"` and opens Instructions; "Let's play!" sets it to `"false"`. Note: `onboardingModal` state initializes to `true`, so the modal currently appears on every launch regardless of the stored flag
+- **Onboarding Modal:** "Welcome to SUDOKU" modal on Home, hidden on first render (`useState(false)`) and shown after reading `hasSeenOnboarding` from SQLite. "Show me how!" sets `hasSeenOnboarding="true"` and opens Instructions → never shown again. "Let's play!" sets it to `"false"` and only closes it → shown again on the next launch. The check is `!== "true"` on purpose: the stored `"false"` is a non-empty (truthy) string, so `!value` would hide it too. Maestro flows rely on the modal showing until "Show me how!" is tapped
 - **Board Generation:** Backtracking algorithm with configurable cell removal, unique solution guaranteed
 - **Solution-based Validation:** Player input compared against pre-generated solution (not board rules)
 - **Clue System:** Spend points to reveal a cell (cost: 3 × factor); highlighted number on pad auto-clears after 5 seconds
