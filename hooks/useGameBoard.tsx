@@ -1,7 +1,6 @@
 import { Board, CellProps } from "@/app/Game";
 import { GameBoardProps } from "@/components/grid/GameBoard";
-import { SCHEMES } from "@/constants/colors";
-import { getLevels, TEST_LEVEL } from "@/constants/levels";
+import { TEST_LEVEL } from "@/constants/levels";
 import {
   CLUE_COST_MULTIPLAYER,
   COL_BONUS_MULTIPLAYER,
@@ -18,7 +17,7 @@ import {
 import { checkCol, checkGame, checkGrid, checkRow } from "@/utils/gameLogic";
 import { useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AppState } from "react-native";
+import { AppState, BackHandler } from "react-native";
 import useHaptic from "./useHaptic";
 import useLevel from "./useLevel";
 import useLoadSound from "./useLoadSound";
@@ -33,7 +32,7 @@ const useGameBoard = ({
 }: GameBoardProps) => {
   const { onClickHapticHeavy, onGameCompleteHaptic } = useHaptic();
   const { playSound } = useLoadSound();
-  const isMounted = useRef(false);
+  // const isMounted = useRef(false);
   const lastPlacedCell = useRef<CellProps | null>(null);
   const gameCompletedRef = useRef(false);
   const prevCompletedNumbers = useRef<Set<number>>(new Set());
@@ -47,7 +46,6 @@ const useGameBoard = ({
     setScore,
     errors,
     setErrors,
-    resetBoard,
     factor,
     setFactor,
     setHasSavedGame,
@@ -86,7 +84,7 @@ const useGameBoard = ({
   const [isNewScoreRecord, setIsNewScoreRecord] = useState(false);
   const [isNewTimeRecord, setIsNewTimeRecord] = useState(false);
 
-  const levels = getLevels(SCHEMES);
+  // const levels = getLevels(SCHEMES);
 
   const solutionBoard = solution;
 
@@ -126,6 +124,11 @@ const useGameBoard = ({
   }, [saveCurrentGame]);
 
   useEffect(() => {
+    const sub = BackHandler.addEventListener("hardwareBackPress", () => true);
+    return () => sub.remove();
+  }, []);
+
+  useEffect(() => {
     if (!notification.message) return;
     const t = setTimeout(() => resetNotification(), 2000);
     return () => clearTimeout(t);
@@ -136,15 +139,15 @@ const useGameBoard = ({
     setFactor(Math.max(1, raw));
   }, [timerMultiply, scoreMultiply]);
 
-  useEffect(() => {
-    if (!isMounted.current) {
-      isMounted.current = true;
-      return;
-    }
-    if (errors === 4) {
-      setStreakBrokeModal(true);
-    }
-  }, [errors]);
+  // useEffect(() => {
+  //   if (!isMounted.current) {
+  //     isMounted.current = true;
+  //     return;
+  //   }
+  //   if (errors === 4) {
+  //     setStreakBrokeModal(true);
+  //   }
+  // }, [errors]);
 
   const completedNumbers = useMemo(() => {
     const counts: Record<number, number> = {};
@@ -396,8 +399,10 @@ const useGameBoard = ({
       } else {
         setErrorCell({ row: selectedCell.row, col: selectedCell.col });
         setTimeout(() => setErrorCell(null), 1000);
-        setErrors(errors! + 1);
+        const newErrors = errors + 1;
+        setErrors(newErrors);
         setScore(Math.max(0, score - ERROR_PENALTY_MULTIPLAYER * factor));
+        if (newErrors === 4) setStreakBrokeModal(true);
         playSound();
         onClickHapticHeavy();
         setSelectedCell(null);
@@ -415,7 +420,6 @@ const useGameBoard = ({
     await saveCurrentGame();
     setHasSavedGame(true);
     setSavedGameLevel(level);
-    resetBoard();
     router.back();
   };
 
@@ -472,7 +476,6 @@ const useGameBoard = ({
     timer,
     formatTimer,
     notification,
-    resetBoard,
     isNewScoreRecord,
     isNewTimeRecord,
   };

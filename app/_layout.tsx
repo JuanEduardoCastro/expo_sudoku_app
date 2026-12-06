@@ -87,7 +87,10 @@ export default Sentry.wrap(function RootLayout() {
         <ColorModeProvider>
           <Stack screenOptions={{ contentStyle: { backgroundColor: "#0D0D1B" } }}>
             <Stack.Screen name="index" options={{ headerShown: false, title: "Home" }} />
-            <Stack.Screen name="Game" options={{ headerShown: false, title: "Game" }} />
+            <Stack.Screen
+              name="Game"
+              options={{ headerShown: false, title: "Game", gestureEnabled: false }}
+            />
             <Stack.Screen name="Stats" options={{ headerShown: false, title: "Stats" }} />
             <Stack.Screen
               name="Instructions"

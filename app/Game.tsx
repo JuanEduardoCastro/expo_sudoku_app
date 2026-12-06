@@ -27,7 +27,7 @@ const Game = () => {
   const levelId = Number(level);
   const { difficulty } = useLevel(levelId);
 
-  const { setLevel, setScore, setErrors } = useBoardStore();
+  const { setLevel, setScore, setErrors, resetBoard } = useBoardStore();
 
   const [boardToUse, setBoardToUse] = useState<Board | null>(null);
   const [solutionToUse, setSolutionToUse] = useState<Board | null>(null);
@@ -40,6 +40,7 @@ const Game = () => {
 
   useEffect(() => {
     if (!resume) {
+      resetBoard();
       setLevel(levelId);
       setTimeout(() => {
         const { board: newBoard, solution: newSolution } = generatesBoard(difficulty);
@@ -68,6 +69,7 @@ const Game = () => {
           const { board: newBoard, solution: newSolution } = generatesBoard(difficulty);
           setBoard(newBoard);
           setSolution(newSolution);
+          resetBoard();
           setLevel(levelId);
         }
       } catch (error) {
