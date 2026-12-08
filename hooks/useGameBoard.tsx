@@ -14,7 +14,7 @@ import {
   useGameScoresStore,
   useNotificationMessageStore,
 } from "@/store/store_zustand";
-import { checkCol, checkGame, checkGrid, checkRow } from "@/utils/gameLogic";
+import { checkCol, checkGame, checkGrid, checkRow, pickStartingNumber } from "@/utils/gameLogic";
 import { useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AppState, BackHandler } from "react-native";
@@ -79,7 +79,9 @@ const useGameBoard = ({
   const [rotate, setRotate] = useState<boolean>(false);
 
   const [clueCell, setClueCell] = useState<number | null>(null);
-  const [activeNumber, setActiveNumber] = useState<number | null>(null);
+  const [activeNumber, setActiveNumber] = useState<number | null>(() =>
+    pickStartingNumber(generatedBoard),
+  );
   const [errorCell, setErrorCell] = useState<{ row: number; col: number } | null>(null);
   const [isNewScoreRecord, setIsNewScoreRecord] = useState(false);
   const [isNewTimeRecord, setIsNewTimeRecord] = useState(false);
@@ -393,9 +395,13 @@ const useGameBoard = ({
         }
         setClueCell(null);
         setScore(score! + number * factor);
-        setSelectedCell(null);
-        setActiveNumber(null);
-        setHighlightedCells(new Set());
+
+        const placeCell = newBoard[selectedCell.row][selectedCell.col];
+
+        setSelectedCell(placeCell);
+        setActiveNumber(number);
+        setHighlightedCells(calculateSameNumberCells(placeCell, newBoard));
+        // setHighlightedCells(new Set());
       } else {
         setErrorCell({ row: selectedCell.row, col: selectedCell.col });
         setTimeout(() => setErrorCell(null), 1000);

@@ -7,6 +7,7 @@ import {
   checkRow,
   generatesBoard,
   isValid,
+  pickStartingNumber,
 } from "@/utils/gameLogic";
 
 const createEmptyBoard = (): Board =>
@@ -158,5 +159,36 @@ describe("generatesBoard", () => {
     const mediumFilled = medium.board.flat().filter((cell) => cell.value !== null);
 
     expect(mediumFilled.length).toBeLessThan(easyFilled.length);
+  });
+});
+
+describe("pickStartingNumber", () => {
+  it("returns null on an empty board", () => {
+    expect(pickStartingNumber(createEmptyBoard())).toBeNull();
+  });
+
+  it("only picks numbers that are on the board", () => {
+    const board = createEmptyBoard();
+    board[0][0].value = 4;
+    board[5][5].value = 7;
+    for (let i = 0; i < 20; i++) {
+      expect([4, 7]).toContain(pickStartingNumber(board));
+    }
+  });
+
+  it("skips numbers that are already complete", () => {
+    const board = createEmptyBoard();
+    for (let i = 0; i < 9; i++) board[i][i].value = 1; // 1 is complete
+    board[0][1].value = 2;
+    expect(pickStartingNumber(board, () => 0)).toBe(2);
+    expect(pickStartingNumber(board, () => 0.99)).toBe(2);
+  });
+
+  it("uses the random source to choose between candidates", () => {
+    const board = createEmptyBoard();
+    board[0][0].value = 3;
+    board[0][1].value = 8;
+    expect(pickStartingNumber(board, () => 0)).toBe(3);
+    expect(pickStartingNumber(board, () => 0.99)).toBe(8);
   });
 });
