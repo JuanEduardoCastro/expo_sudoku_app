@@ -149,9 +149,10 @@ const GameBoard = (props: GameBoardProps) => {
                 cell={cell}
                 onPress={handleCellPress}
                 highlighted={
-                  highlightedCells.has(`${rowIndex},${colIndex}`) ||
-                  (activeNumber !== null && cell.value === activeNumber)
+                  highlightedCells.has(`${rowIndex},${colIndex}`)
+                  // || (activeNumber !== null && cell.value === activeNumber)
                 }
+                sameNumber={activeNumber !== null && cell.value === activeNumber}
                 rotatesCells={rotatedCells.has(`${rowIndex},${colIndex}`)}
                 selected={selectedCell?.row === cell.row && selectedCell?.col === cell.col}
                 rotate={rotate}

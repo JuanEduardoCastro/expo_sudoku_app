@@ -17,6 +17,7 @@ import Animated, {
 export type NumberCellProps = {
   cell: CellProps;
   selected?: boolean;
+  sameNumber?: boolean;
   highlighted?: boolean;
   rotatesCells?: boolean;
   editable?: boolean;
@@ -31,6 +32,7 @@ const AnimatedText = Animated.createAnimatedComponent(Text);
 const NumberCell = ({
   cell,
   selected,
+  sameNumber,
   editable,
   isError,
   highlighted,
@@ -84,7 +86,10 @@ const NumberCell = ({
       style={[
         styles.container,
         highlighted && {
-          backgroundColor: colorMode === "dark" ? colors.accentBase + 45 : colors.accentBase + 50,
+          backgroundColor: colors.accentBase + (colorMode === "dark" ? "26" : "1A"),
+        },
+        sameNumber && {
+          backgroundColor: colors.accentBase + (colorMode === "dark" ? "59" : "4D"),
         },
         selected && {
           backgroundColor: colors.accentBase,
