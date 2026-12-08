@@ -2,6 +2,7 @@ import SettingsBlock from "@/components/settings/SettingsBlock";
 import AppText from "@/components/shared/AppText";
 import ButtonBack from "@/components/shared/ButtonBack";
 import ButtonNav from "@/components/shared/ButtonNav";
+import GradientBackground from "@/components/shared/GradientBackground";
 import { H_PAD, scale, verticalScale } from "@/constants/dimensions";
 import { textVar } from "@/constants/textVar";
 import { TColors } from "@/constants/types";
@@ -21,37 +22,39 @@ const Settings = () => {
   const build = Constants.nativeBuildVersion ?? "dev";
 
   return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <ButtonBack onPress={() => router.back()} />
-        <AppText style={styles.pageTitle}>Settings</AppText>
-      </View>
-
-      <View style={{ height: verticalScale(22) }} />
-
-      <ScrollView
-        scrollEnabled={false}
-        style={{ flex: 1, width: "100%" }}
-        showsVerticalScrollIndicator={false}
-      >
-        <View style={styles.content}>
-          <SettingsBlock />
+    <GradientBackground style={{ flex: 1 }}>
+      <SafeAreaView style={styles.container}>
+        <View style={styles.header}>
+          <ButtonBack onPress={() => router.back()} />
+          <AppText style={styles.pageTitle}>Settings</AppText>
         </View>
-        {__DEV__ && (
-          <ButtonNav
-            title="Test Sentry error"
-            onPress={() => {
-              Sentry.captureException(new Error("Test error from Settings page"));
-            }}
-          />
-        )}
-      </ScrollView>
-      <View style={styles.versionBox}>
-        <AppText style={styles.versionText}>
-          v{version} ({build})
-        </AppText>
-      </View>
-    </SafeAreaView>
+
+        <View style={{ height: verticalScale(22) }} />
+
+        <ScrollView
+          scrollEnabled={false}
+          style={{ flex: 1, width: "100%" }}
+          showsVerticalScrollIndicator={false}
+        >
+          <View style={styles.content}>
+            <SettingsBlock />
+          </View>
+          {__DEV__ && (
+            <ButtonNav
+              title="Test Sentry error"
+              onPress={() => {
+                Sentry.captureException(new Error("Test error from Settings page"));
+              }}
+            />
+          )}
+        </ScrollView>
+        <View style={styles.versionBox}>
+          <AppText style={styles.versionText}>
+            v{version} ({build})
+          </AppText>
+        </View>
+      </SafeAreaView>
+    </GradientBackground>
   );
 };
 
@@ -61,7 +64,6 @@ const createStyles = (colors: TColors) =>
   StyleSheet.create({
     container: {
       flex: 1,
-      backgroundColor: colors.background,
       justifyContent: "flex-start",
       padding: H_PAD,
       paddingTop: Platform.OS === "android" ? 44 : null,

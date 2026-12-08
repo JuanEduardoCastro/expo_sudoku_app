@@ -85,7 +85,7 @@ export default Sentry.wrap(function RootLayout() {
     <ErrorBoundary>
       <SQLite.SQLiteProvider databaseName={DB_NAME} onInit={initializeDB}>
         <ColorModeProvider>
-          <Stack screenOptions={{ contentStyle: { backgroundColor: "#0D0D1B" } }}>
+          <Stack screenOptions={{ contentStyle: { backgroundColor: "#14142A" } }}>
             <Stack.Screen name="index" options={{ headerShown: false, title: "Home" }} />
             <Stack.Screen
               name="Game"

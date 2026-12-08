@@ -127,6 +127,12 @@ export const generatesBoard = (difficulty: number): GeneratesBoard => {
     }
   }
 
+  board.forEach((row) =>
+    row.forEach((cell) => {
+      cell.given = cell.value !== null;
+    }),
+  );
+
   return { board, solution };
 };
 
@@ -183,3 +189,20 @@ export function checkGrid(
 export function checkCell(board: Board, row: number, col: number, num: number | null = null) {
   return board[row]?.[col]?.value ?? null;
 }
+
+export const pickStartingNumber = (
+  board: Board,
+  random: () => number = Math.random,
+): number | null => {
+  const counts = new Map<number, number>();
+  board.forEach((row) =>
+    row.forEach((cell) => {
+      if (cell.value !== null) counts.set(cell.value, (counts.get(cell.value) ?? 0) + 1);
+    }),
+  );
+
+  const candidates = [...counts.entries()].filter(([, count]) => count < 9).map(([num]) => num);
+
+  if (candidates.length === 0) return null;
+  return candidates[Math.floor(random() * candidates.length)];
+};

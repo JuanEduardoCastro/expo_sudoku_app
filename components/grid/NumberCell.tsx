@@ -1,5 +1,6 @@
 import { CellProps } from "@/app/Game";
 import { CELL_SIZE } from "@/constants/dimensions";
+import { SHADOW } from "@/constants/shadows";
 import { TColors } from "@/constants/types";
 import { useColorMode } from "@/context/ColorModeContext";
 import useStyles from "@/hooks/useStyles";
@@ -17,6 +18,7 @@ import Animated, {
 export type NumberCellProps = {
   cell: CellProps;
   selected?: boolean;
+  sameNumber?: boolean;
   highlighted?: boolean;
   rotatesCells?: boolean;
   editable?: boolean;
@@ -31,6 +33,7 @@ const AnimatedText = Animated.createAnimatedComponent(Text);
 const NumberCell = ({
   cell,
   selected,
+  sameNumber,
   editable,
   isError,
   highlighted,
@@ -49,6 +52,9 @@ const NumberCell = ({
       transform: [{ rotate: `${rotation.get()}deg` }, { scale: scale.get() }],
     };
   });
+
+  const isGiven = cell.given ?? !cell.editable;
+  const isPlayerNumber = cell.value !== null && !isGiven;
 
   useEffect(() => {
     if (!rotate) return;
@@ -75,7 +81,7 @@ const NumberCell = ({
     <Pressable
       accessibilityLabel={
         cell.value
-          ? `Row ${cell.row + 1}, column ${cell.col + 1} value ${cell.value}${!cell.editable ? ", given" : ""}`
+          ? `Row ${cell.row + 1}, column ${cell.col + 1} value ${cell.value}${isGiven ? ", given" : ""}`
           : `Row ${cell.row + 1}, column ${cell.col + 1}, empty`
       }
       accessibilityHint={cell.editable ? "Double tap to select" : undefined}
@@ -84,10 +90,17 @@ const NumberCell = ({
       style={[
         styles.container,
         highlighted && {
-          backgroundColor: colorMode === "dark" ? colors.accentBase + 45 : colors.accentBase + 50,
+          backgroundColor: colors.accentBase + (colorMode === "dark" ? "26" : "1A"),
+        },
+        sameNumber && {
+          backgroundColor: colors.accentBase + (colorMode === "dark" ? "59" : "4D"),
         },
         selected && {
           backgroundColor: colors.accentBase,
+          borderRadius: 6,
+          transform: [{ scale: 1.06 }],
+          zIndex: 1,
+          ...SHADOW.medium,
           // borderWidth: 3,
           // borderColor: colors.border,
         },
@@ -117,6 +130,7 @@ const NumberCell = ({
         allowFontScaling={false}
         style={[
           styles.numberText,
+          isPlayerNumber && { color: colorMode === "dark" ? colors.accentSoft : colors.accentBase },
           rotatesCells && animatedStyle,
           selected && animatedStyle,
           selected && { color: colors.accentLight },

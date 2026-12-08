@@ -1,6 +1,12 @@
 import { Board } from "@/app/Game";
 import { SCHEMES } from "@/constants/colors";
-import { BOARD_WIDTH, H_PAD, moderateScale, scale, verticalScale } from "@/constants/dimensions";
+import {
+  BOARD_WIDTH,
+  GAME_H_PAD,
+  moderateScale,
+  scale,
+  verticalScale,
+} from "@/constants/dimensions";
 import { getLevels } from "@/constants/levels";
 import { SHADOW } from "@/constants/shadows";
 import { textVar } from "@/constants/textVar";
@@ -68,7 +74,7 @@ const GameBoard = (props: GameBoardProps) => {
   } = useGameBoard(props);
   return (
     <View style={styles.container}>
-      <View style={[styles.topBar, SHADOW.standar]}>
+      <View style={[styles.topBar, SHADOW.standard]}>
         <Pressable
           accessibilityLabel="Save and go back"
           accessibilityRole="button"
@@ -105,7 +111,7 @@ const GameBoard = (props: GameBoardProps) => {
 
       <View style={{ height: verticalScale(14) }} />
 
-      <View style={[styles.scoreCard, SHADOW.standar]}>
+      <View style={[styles.scoreCard, SHADOW.standard]}>
         <View style={styles.scoreBlock}>
           <AppText style={styles.scoreCaption}>SCORE</AppText>
           <AppText style={styles.scoreNum} adjustsFontSizeToFit numberOfLines={1}>
@@ -134,18 +140,22 @@ const GameBoard = (props: GameBoardProps) => {
 
       <View style={{ height: verticalScale(14) }} />
 
-      <View style={[styles.boardWrap, SHADOW.standar]}>
+      <View style={[styles.boardWrap, SHADOW.standard]}>
         {board.map((row, rowIndex) => (
-          <View key={rowIndex} style={{ flexDirection: "row" }}>
+          <View
+            key={rowIndex}
+            style={{ flexDirection: "row", zIndex: selectedCell?.row === rowIndex ? 1 : 0 }}
+          >
             {row.map((cell, colIndex) => (
               <NumberCell
                 key={`${rowIndex},${colIndex}`}
                 cell={cell}
                 onPress={handleCellPress}
                 highlighted={
-                  highlightedCells.has(`${rowIndex},${colIndex}`) ||
-                  (activeNumber !== null && cell.value === activeNumber)
+                  highlightedCells.has(`${rowIndex},${colIndex}`)
+                  // || (activeNumber !== null && cell.value === activeNumber)
                 }
+                sameNumber={activeNumber !== null && cell.value === activeNumber}
                 rotatesCells={rotatedCells.has(`${rowIndex},${colIndex}`)}
                 selected={selectedCell?.row === cell.row && selectedCell?.col === cell.col}
                 rotate={rotate}
@@ -251,7 +261,7 @@ const createStyles = (colors: TColors) =>
     container: {
       flex: 1,
       justifyContent: "flex-start",
-      padding: H_PAD,
+      padding: GAME_H_PAD,
     },
     topBar: {
       backgroundColor: colors.surface,

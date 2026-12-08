@@ -126,6 +126,7 @@ expo_sudoku_app/
 │   │   ├── ButtonNav.tsx        # Menu/navigation button
 │   │   ├── ConfirmationModal.tsx # Multi-purpose modal (confirm + game-complete)
 │   │   ├── ErrorBoundary.tsx    # Class component error boundary
+│   │   ├── GradientBackground.tsx # View with theme background + gradient
 │   │   └── NotificationModal.tsx # Toast-style notifications
 │   ├── stats/
 │   │   ├── GlobalScores.tsx     # Global stats grid
@@ -432,12 +433,14 @@ async function initializeDB(db) {
 
 | Palette        | Contents                                                                        |
 | -------------- | ------------------------------------------------------------------------------- |
-| `COLORS.light` | bg `#F7F8FF`, surface `#FFF`, text `#1A1A38`, border `#E3E5F7`, …               |
-| `COLORS.dark`  | bg `#0D0D1B`, surface `#17172B`, text `#EEEFFE`, border `#28284A`, …            |
+| `COLORS.light` | bg `#ECEEFA`, surface `#FFF`, surface2 `#E4E6F7`, textMuted `#66688A`, border `#D3D6EE`, `backgroundGradient`, … |
+| `COLORS.dark`  | bg `#14142A`, surface `#1E1E36`, surface2 `#2A2A48`, textMuted `#9A9BB0`, border `#36365C`, `backgroundGradient`, … |
 | `SHARED`       | button, primary, accept, danger, warning colors                                 |
 | `BNW`          | 11 grayscale shades                                                             |
 | `ACCENT`       | accentBase `#5B6AF0`, accentSoft `#818CF8`, accentLight `#EEEFFE`               |
 | `SCHEMES`      | Teal scheme: easy `#99F6E4`, medium `#2DD4BF`, hard `#0D9488`, expert `#134E4A` |
+
+"Softer" palette (2026-12): muted text meets WCAG AA (light `textMuted` 4.65:1). `backgroundGradient` is a CSS `linear-gradient(...)` string used with RN's native `backgroundImage` style (no gradient dependency). Old palette kept commented out in `colors.ts`.
 
 ### Usage
 
@@ -456,7 +459,8 @@ const { colorMode, colors, toggleColorMode } = useColorMode();
 
 | Function         | Signature                                  | Description                                                |
 | ---------------- | ------------------------------------------ | ---------------------------------------------------------- |
-| `generatesBoard` | `(difficulty: number) → {board, solution}` | Creates puzzle + solution; removes `difficulty × 81` cells |
+| `generatesBoard` | `(difficulty: number) → {board, solution}` | Creates puzzle + solution; removes `difficulty × 81` cells; marks remaining filled cells `given: true` |
+| `pickStartingNumber` | `(board, random = Math.random) → number \| null` | Random number to pre-select on a new board (`random` injectable for tests) |
 | `solvedBoard`    | `(board, row=0, col=0) → boolean`          | Recursive backtracking solver with shuffled number order   |
 | `isValid`        | `(board, row, col, num) → boolean`         | Validates row + col + 3×3 grid                             |
 | `checkGame`      | `(board) → boolean`                        | Returns true when all cells are non-null                   |
@@ -472,7 +476,8 @@ type CellProps = {
   row: number; // 0–8
   col: number; // 0–8
   value: number | null; // 1–9 or null (empty)
-  editable: boolean; // user-modifiable
+  editable: boolean; // user-modifiable (false for givens AND correctly placed numbers)
+  given?: boolean; // true for numbers generated with the puzzle; missing on games saved before 2026-12 → fallback `!editable`
 };
 
 type Board = CellProps[][]; // 9×9
@@ -515,6 +520,8 @@ const { board, selectedCell, highlightedCells, rotatedCells, clueCell,
 - Calls `saveCompletedGame()` on game completion
 - `calculateSameNumberCells(cell, board)` — highlights all board cells matching a selected filled cell's value
 - `cluetimeoutRef` — auto-clears clue number pad highlight after 5 seconds; cancelled immediately if user places the correct number
+- A new board starts with a random number pre-selected (`activeNumber` lazy initializer → `pickStartingNumber`)
+- Correct number placement keeps the placed cell selected, sets `activeNumber` and highlights all same-number cells
 - Wrong number placement deselects the cell and clears highlights
 - Non-editable cells can be selected for reference; pressing a number pad button while one is selected deselects it, sets `activeNumber` to the pressed number (highlighting matching cells), and shows "Select an empty cell first"
 - Streak-broke modal fires exactly once at `errors === 4`, opened directly in the wrong-number branch of `handleClickNumberPad` (not from an effect — `react-hooks/set-state-in-effect`); subsequent errors only trigger the "Invalid number" notification. A resumed game never re-opens it (nothing runs on mount)
@@ -592,10 +599,11 @@ Presentational component — all logic delegated to `useGameBoard` hook.
 
 Individual 9×9 grid cell with Reanimated animations (rotation + scale).
 
-**Props:** `{ cell, selected, highlighted, rotatesCells, editable, onPress, rotate, setRotate }`
+**Props:** `{ cell, selected, highlighted, sameNumber, rotatesCells, editable, isError, onPress, rotate, setRotate }`
 
 - Thicker borders at 3×3 grid boundaries
-- Selected: accent background; Highlighted: soft accent background
+- `highlighted` (row/col/box): faint accent tint; `sameNumber` (cells matching `activeNumber`): stronger tint; `selected`: solid accent, rounded, scaled 1.06 with `SHADOW.medium` (raised look — `GameBoard` also raises the selected row's `zIndex`)
+- Text: givens in `colors.text`, player-placed numbers in accent (light `accentBase`, dark `accentSoft`), selected in `accentLight`. `isGiven = cell.given ?? !cell.editable` (fallback for old saves); the accessibility label says ", given" only when `isGiven`
 
 #### NumberPad (`components/grid/NumberPad.tsx`)
 
@@ -633,6 +641,10 @@ Multi-purpose modal.
 #### NotificationModal (`components/shared/NotificationModal.tsx`)
 
 Toast-style in-app notification, driven by `useNotificationMessageStore`.
+
+#### GradientBackground (`components/shared/GradientBackground.tsx`)
+
+`View` wrapper painting `colors.background` + `colors.backgroundGradient` (`backgroundImage`). Accepts all `ViewProps` plus optional `gradient` override; the `style` prop is applied last. Used by Game, Settings and Stats screens (pass `style={{ flex: 1 }}` for full-screen use).
 
 #### AppText (`components/shared/AppText.tsx`)
 
@@ -681,7 +693,7 @@ Navigates to `/Game?level=N` with haptic feedback.
 | File             | Purpose                                                       |
 | ---------------- | ------------------------------------------------------------- |
 | `colors.ts`      | COLORS, SHARED, BNW, ACCENT, SCHEMES                          |
-| `dimensions.ts`  | SW, H_PAD=16, BOARD_WIDTH, CELL_SIZE, PAD_GAP=6, PAD_SIZE     |
+| `dimensions.ts`  | SW, SH, scale helpers, H_PAD=scale(16), GAME_H_PAD=scale(10) (game screen + board width), BOARD_WIDTH, CELL_SIZE, PAD_GAP=scale(4), PAD_SIZE |
 | `levels.ts`      | LEVEL_CONFIG (1–4 + TEST), getLevels(style), LevelConfig type, LEVEL_UNLOCK_GAMES (=3), isLevelLocked(levelId, scoresByLevels) |
 | `scoring.ts`     | ROW/COL/GRID/CLUE/ERROR multiplier constants                  |
 | `shadows.ts`     | SHADOW — 5 boxShadow CSS string presets (standard→extralarge) |

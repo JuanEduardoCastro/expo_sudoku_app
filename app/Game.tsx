@@ -1,4 +1,5 @@
 import GameBoard from "@/components/grid/GameBoard";
+import GradientBackground from "@/components/shared/GradientBackground";
 import Loading from "@/components/shared/Loading";
 import { TColors } from "@/constants/types";
 import useLevel from "@/hooks/useLevel";
@@ -16,6 +17,7 @@ export type CellProps = {
   col: number;
   value: number | null;
   editable: boolean;
+  given?: boolean;
 };
 
 export type Board = CellProps[][];
@@ -85,17 +87,19 @@ const Game = () => {
   if (!isReady) return <Loading />;
 
   return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.gridContainer}>
-        <GameBoard
-          generatedBoard={boardToUse ?? board}
-          solution={solutionToUse ?? solution}
-          level={resolvedLevel > 0 ? resolvedLevel : levelId}
-          initialTimer={initialTimer}
-          initialClues={initialClues ?? undefined}
-        />
-      </View>
-    </SafeAreaView>
+    <GradientBackground style={styles.background}>
+      <SafeAreaView style={styles.container}>
+        <View style={styles.gridContainer}>
+          <GameBoard
+            generatedBoard={boardToUse ?? board}
+            solution={solutionToUse ?? solution}
+            level={resolvedLevel > 0 ? resolvedLevel : levelId}
+            initialTimer={initialTimer}
+            initialClues={initialClues ?? undefined}
+          />
+        </View>
+      </SafeAreaView>
+    </GradientBackground>
   );
 };
 
@@ -103,13 +107,14 @@ export default Game;
 
 const createStyles = (colors: TColors) =>
   StyleSheet.create({
+    background: {
+      flex: 1,
+    },
     container: {
       flex: 1,
-      backgroundColor: colors.background,
       alignItems: "center",
       justifyContent: "flex-start",
       paddingTop: Platform.OS === "android" ? 34 : null,
-
       gap: 10,
     },
     gridContainer: {

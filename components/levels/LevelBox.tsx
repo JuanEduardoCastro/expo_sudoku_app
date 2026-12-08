@@ -68,7 +68,7 @@ const LevelBox = ({
             onPress={() => handleClick(level.id)}
             style={[
               styles.levelCard,
-              SHADOW.standar,
+              SHADOW.standard,
               { opacity: locked ? 0.5 : hasSavedGame ? 0.7 : 1 },
             ]}
           >
@@ -99,7 +99,7 @@ const LevelBox = ({
           onPress={() =>
             router.push({ pathname: "/Game", params: { level: savedGameLevel, resume: "true" } })
           }
-          style={[styles.levelCard, SHADOW.standar]}
+          style={[styles.levelCard, SHADOW.standard]}
         >
           <View style={[styles.levelDot, { backgroundColor: "transparent" }]} />
           <View style={{ flex: 1, gap: 2 }}>
