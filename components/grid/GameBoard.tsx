@@ -68,7 +68,7 @@ const GameBoard = (props: GameBoardProps) => {
   } = useGameBoard(props);
   return (
     <View style={styles.container}>
-      <View style={[styles.topBar, SHADOW.standar]}>
+      <View style={[styles.topBar, SHADOW.standard]}>
         <Pressable
           accessibilityLabel="Save and go back"
           accessibilityRole="button"
@@ -105,7 +105,7 @@ const GameBoard = (props: GameBoardProps) => {
 
       <View style={{ height: verticalScale(14) }} />
 
-      <View style={[styles.scoreCard, SHADOW.standar]}>
+      <View style={[styles.scoreCard, SHADOW.standard]}>
         <View style={styles.scoreBlock}>
           <AppText style={styles.scoreCaption}>SCORE</AppText>
           <AppText style={styles.scoreNum} adjustsFontSizeToFit numberOfLines={1}>
@@ -134,7 +134,7 @@ const GameBoard = (props: GameBoardProps) => {
 
       <View style={{ height: verticalScale(14) }} />
 
-      <View style={[styles.boardWrap, SHADOW.standar]}>
+      <View style={[styles.boardWrap, SHADOW.standard]}>
         {board.map((row, rowIndex) => (
           <View key={rowIndex} style={{ flexDirection: "row" }}>
             {row.map((cell, colIndex) => (

@@ -23,7 +23,7 @@ export const setDumbGlobalScores = () => {
       { level: 3, name: "Hard", maxPoints: 0, totalGames: 3, bestTime: 0, streak: 0 },
       // Stats for level Hard with days of playing
       // { level: 3, name: "Hard", maxPoints: 11200, totalGames: 14, bestTime: 1000345, streak: 3 },
-      // standar stats for level Hard
+      // standard stats for level Hard
       // { level: 3, name: "Hard", maxPoints: 11200, totalGames: 14, bestTime: 520, streak: 3 },
       { level: 4, name: "Expert", maxPoints: 0, totalGames: 0, bestTime: 0, streak: 0 },
       // { level: 4, name: "Expert", maxPoints: 12480, totalGames: 6, bestTime: 890, streak: 1 },

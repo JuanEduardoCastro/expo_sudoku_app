@@ -1,5 +1,6 @@
 import AppText from "@/components/shared/AppText";
 import ButtonBack from "@/components/shared/ButtonBack";
+import GradientBackground from "@/components/shared/GradientBackground";
 import GlobalScores from "@/components/stats/GlobalScores";
 import ScoresByLevel from "@/components/stats/ScoresByLevel";
 import { H_PAD, scale, verticalScale } from "@/constants/dimensions";
@@ -20,31 +21,33 @@ const Stats = () => {
   const router = useRouter();
 
   return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <ButtonBack onPress={() => router.back()} />
-        <AppText style={styles.pageTitle}>Statistics</AppText>
-      </View>
-
-      <View style={{ height: verticalScale(22) }} />
-
-      {hasGames ? (
-        <ScrollView style={{ flex: 1, width: "100%" }} showsVerticalScrollIndicator={false}>
-          <GlobalScores />
-          <View style={{ height: verticalScale(22) }} />
-          <ScoresByLevel />
-          <View style={styles.statsContainer}></View>
-        </ScrollView>
-      ) : (
-        <View style={styles.emptyState}>
-          <AppText style={styles.emptyIcon}>🎯</AppText>
-          <AppText style={styles.emptyTitle}>No games yet</AppText>
-          <AppText style={styles.emptySubtitle}>
-            Complete your first game to see your stats here.
-          </AppText>
+    <GradientBackground style={{ flex: 1 }}>
+      <SafeAreaView style={styles.container}>
+        <View style={styles.header}>
+          <ButtonBack onPress={() => router.back()} />
+          <AppText style={styles.pageTitle}>Statistics</AppText>
         </View>
-      )}
-    </SafeAreaView>
+
+        <View style={{ height: verticalScale(22) }} />
+
+        {hasGames ? (
+          <ScrollView style={{ flex: 1, width: "100%" }} showsVerticalScrollIndicator={false}>
+            <GlobalScores />
+            <View style={{ height: verticalScale(22) }} />
+            <ScoresByLevel />
+            <View style={styles.statsContainer}></View>
+          </ScrollView>
+        ) : (
+          <View style={styles.emptyState}>
+            <AppText style={styles.emptyIcon}>🎯</AppText>
+            <AppText style={styles.emptyTitle}>No games yet</AppText>
+            <AppText style={styles.emptySubtitle}>
+              Complete your first game to see your stats here.
+            </AppText>
+          </View>
+        )}
+      </SafeAreaView>
+    </GradientBackground>
   );
 };
 
@@ -54,7 +57,6 @@ const createStyles = (colors: TColors) =>
   StyleSheet.create({
     container: {
       flex: 1,
-      backgroundColor: colors.background,
       justifyContent: "flex-start",
       padding: H_PAD,
       paddingTop: Platform.OS === "android" ? 44 : null,

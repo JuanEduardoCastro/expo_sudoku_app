@@ -1,26 +1,52 @@
 const lightColor = "#1C3A56";
 const darkColor = "#F2FAFF";
 
+// export const COLORS = {
+//   light: {
+//     background: "#F7F8FF",
+//     surface: "#FFFFFF",
+//     surface2: "#F0F1FD",
+//     text: "#1A1A38",
+//     textMuted: "#9294B0",
+//     border: "#E3E5F7",
+//     cell: "#FFFFFF",
+//     cellGiven: "#F2F3FC",
+//   },
+//   dark: {
+//     background: "#0D0D1B",
+//     surface: "#17172B",
+//     surface2: "#20203A",
+//     text: "#edeef9",
+//     textMuted: "#858696",
+//     border: "#28284A",
+//     cell: "#17172B",
+//     cellGiven: "#20203A",
+//   },
+// };
+
 export const COLORS = {
   light: {
-    background: "#F7F8FF",
+    background: "#ECEEFA",
     surface: "#FFFFFF",
-    surface2: "#F0F1FD",
+    surface2: "#E4E6F7",
     text: "#1A1A38",
-    textMuted: "#9294B0",
-    border: "#E3E5F7",
+    textMuted: "#66688A",
+    border: "#D3D6EE",
     cell: "#FFFFFF",
-    cellGiven: "#F2F3FC",
+    cellGiven: "#E4E6F7",
+    backgroundGradient: "linear-gradient(200deg, #F4F5FF, #dfe2f5)",
   },
   dark: {
-    background: "#0D0D1B",
-    surface: "#17172B",
-    surface2: "#20203A",
+    background: "#14142A",
+    surface: "#1E1E36",
+    surface2: "#2A2A48",
     text: "#edeef9",
-    textMuted: "#858696",
-    border: "#28284A",
-    cell: "#17172B",
-    cellGiven: "#20203A",
+    textMuted: "#9A9BB0",
+    border: "#36365C",
+    cell: "#1E1E36",
+    cellGiven: "#2A2A48",
+    // backgroundGradient: "linear-gradient(200deg, #1A1A99, #0f0f20)",
+    backgroundGradient: "linear-gradient(200deg, #1A1A39, #0f0f20)",
   },
 };
 

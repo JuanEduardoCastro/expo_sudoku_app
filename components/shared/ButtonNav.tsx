@@ -27,7 +27,7 @@ const ButtonNav = ({ title, onPress }: ButtonNavProps) => {
     <Pressable
       accessibilityLabel={title}
       accessibilityRole="button"
-      style={[styles.buttonContainer, SHADOW.standar]}
+      style={[styles.buttonContainer, SHADOW.standard]}
       onPress={handleOnPress}
     >
       <AppText style={styles.buttonText}>{title}</AppText>

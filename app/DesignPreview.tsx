@@ -27,11 +27,46 @@ const PALETTE = {
     surface: "#17172B",
     surface2: "#20203A",
     text: "#EEEFFE",
-    textMuted: "#6C6E92",
+    // textMuted: "#6C6E92",
+    textMuted: "#858696",
     border: "#28284A",
     cell: "#17172B",
     cellGiven: "#20203A",
   },
+};
+
+type PaletteKey = "current" | "softer";
+
+const BASE_PALETTES: Record<PaletteKey, { light: C; dark: C }> = {
+  current: { light: PALETTE.light, dark: PALETTE.dark },
+  softer: {
+    light: {
+      bg: "#ECEEFA",
+      surface: "#FFFFFF",
+      surface2: "#E4E6F7",
+      text: "#1A1A38",
+      textMuted: "#66688A",
+      border: "#D3D6EE",
+      cell: "#FFFFFF",
+      cellGiven: "#E4E6F7",
+    },
+    dark: {
+      bg: "#14142A",
+      surface: "#1E1E36",
+      surface2: "#2A2A48",
+      text: "#EEEFFE",
+      textMuted: "#9A9BB0",
+      border: "#36365C",
+      cell: "#1E1E36",
+      cellGiven: "#2A2A48",
+    },
+  },
+};
+
+// Native CSS gradients (RN 0.88 `backgroundImage`), top → bottom
+const GRADIENTS = {
+  light: "linear-gradient(180deg, #F4F5FF, #E6E8F8)",
+  dark: "linear-gradient(180deg, #1A1A36, #0F0F20)",
 };
 
 type C = typeof PALETTE.light;
@@ -174,7 +209,11 @@ const TABS: { key: Tab; label: string }[] = [
 const DesignPreview = () => {
   const { colorMode } = useColorMode();
   const isDark = colorMode === "dark";
-  const c: C = isDark ? PALETTE.dark : PALETTE.light;
+  const [paletteKey, setPaletteKey] = useState<PaletteKey>("current");
+  const [gradient, setGradient] = useState(false);
+  const base = BASE_PALETTES[paletteKey][isDark ? "dark" : "light"];
+  // const c: C = isDark ? PALETTE.dark : PALETTE.light;
+  const c: C = gradient ? { ...base, bg: "transparent" } : base;
   const router = useRouter();
   const [tab, setTab] = useState<Tab>("home");
   const [schemeKey, setSchemeKey] = useState("violet");
@@ -252,9 +291,55 @@ const DesignPreview = () => {
           ))}
         </View>
 
+        {/* ── Base palette + gradient toggles ── */}
+        <View style={[s.pickerWrap, { backgroundColor: c.surface, borderBottomColor: c.border }]}>
+          <AppText style={[s.pickerLabel, { color: c.textMuted }]}>BASE PALETTE</AppText>
+          <View style={s.pickerRow}>
+            {(["current", "softer"] as PaletteKey[]).map((key) => (
+              <Pressable
+                key={key}
+                onPress={() => setPaletteKey(key)}
+                style={[
+                  s.schemePill,
+                  {
+                    backgroundColor: paletteKey === key ? PALETTE.accentLight : c.surface2,
+                    borderColor: paletteKey === key ? PALETTE.accent : c.border,
+                  },
+                ]}
+              >
+                <AppText
+                  style={[
+                    s.schemeName,
+                    { color: paletteKey === key ? PALETTE.accent : c.textMuted },
+                  ]}
+                >
+                  {key === "current" ? "Current" : "Softer"}
+                </AppText>
+              </Pressable>
+            ))}
+            <Pressable
+              onPress={() => setGradient((g) => !g)}
+              style={[
+                s.schemePill,
+                {
+                  backgroundColor: gradient ? PALETTE.accentLight : c.surface2,
+                  borderColor: gradient ? PALETTE.accent : c.border,
+                },
+              ]}
+            >
+              <AppText style={[s.schemeName, { color: gradient ? PALETTE.accent : c.textMuted }]}>
+                Gradient {gradient ? "on" : "off"}
+              </AppText>
+            </Pressable>
+          </View>
+        </View>
+
         {/* ── Content ── */}
         <ScrollView
-          style={{ flex: 1, backgroundColor: c.bg }}
+          style={[
+            { flex: 1, backgroundColor: c.bg },
+            gradient && { backgroundColor: GRADIENTS[isDark ? "dark" : "light"] },
+          ]}
           contentContainerStyle={{ paddingBottom: 60 }}
           showsVerticalScrollIndicator={false}
         >
