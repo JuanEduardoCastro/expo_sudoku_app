@@ -30,7 +30,7 @@ const useGameBoard = ({
   initialTimer,
   initialClues,
 }: GameBoardProps) => {
-  const { onClickHapticHeavy, onGameCompleteHaptic } = useHaptic();
+  const { onClickHapticHeavy, onGameCompleteHaptic, onErrorHaptic } = useHaptic();
   const { playSound } = useLoadSound();
   // const isMounted = useRef(false);
   const lastPlacedCell = useRef<CellProps | null>(null);
@@ -83,6 +83,7 @@ const useGameBoard = ({
     pickStartingNumber(generatedBoard),
   );
   const [errorCell, setErrorCell] = useState<{ row: number; col: number } | null>(null);
+  const [padShake, setPadShake] = useState<{ number: number; key: number } | null>(null);
   const [isNewScoreRecord, setIsNewScoreRecord] = useState(false);
   const [isNewTimeRecord, setIsNewTimeRecord] = useState(false);
 
@@ -404,13 +405,14 @@ const useGameBoard = ({
         // setHighlightedCells(new Set());
       } else {
         setErrorCell({ row: selectedCell.row, col: selectedCell.col });
+        setPadShake({ number, key: Date.now() });
         setTimeout(() => setErrorCell(null), 1000);
         const newErrors = errors + 1;
         setErrors(newErrors);
         setScore(Math.max(0, score - ERROR_PENALTY_MULTIPLAYER * factor));
         if (newErrors === 4) setStreakBrokeModal(true);
         playSound();
-        onClickHapticHeavy();
+        onErrorHaptic();
         setSelectedCell(null);
         setHighlightedCells(new Set());
         setActiveNumber(null);
@@ -484,6 +486,7 @@ const useGameBoard = ({
     notification,
     isNewScoreRecord,
     isNewTimeRecord,
+    padShake,
   };
 };
 

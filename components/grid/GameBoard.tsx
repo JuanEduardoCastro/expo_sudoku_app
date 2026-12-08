@@ -71,6 +71,7 @@ const GameBoard = (props: GameBoardProps) => {
     notification,
     isNewScoreRecord,
     isNewTimeRecord,
+    padShake,
   } = useGameBoard(props);
   return (
     <View style={styles.container}>
@@ -211,6 +212,7 @@ const GameBoard = (props: GameBoardProps) => {
         onPress={handleClickNumberPad}
         clueCell={clueCell}
         completedNumbers={completedNumbers}
+        shake={padShake}
       />
 
       {

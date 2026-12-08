@@ -5,7 +5,9 @@ import * as Haptics from "expo-haptics";
 
 jest.mock("expo-haptics", () => ({
   ImpactFeedbackStyle: { Heavy: "Heavy", Medium: "Medium" },
+  NotificationFeedbackType: { Error: "Error", Success: "Success" },
   impactAsync: jest.fn(),
+  notificationAsync: jest.fn(),
 }));
 
 jest.mock("@/store/dbServices", () => ({
@@ -18,6 +20,7 @@ jest.mock("@/store/dbServices", () => ({
 const mockGet = settingsService.get as jest.Mock;
 const mockSet = settingsService.set as jest.Mock;
 const mockImpact = Haptics.impactAsync as jest.Mock;
+const mockNotification = Haptics.notificationAsync as jest.Mock;
 
 beforeEach(() => {
   jest.clearAllMocks();
@@ -90,5 +93,29 @@ describe("useHaptic", () => {
 
     expect(mockSet).toHaveBeenCalledWith("vibEnabled", "false");
     expect(result.current.vibEnabled).toBe(false);
+  });
+
+  it("fires the Error notification haptic for onErrorHaptic", async () => {
+    const { result } = await renderHook(() => useHaptic());
+    await act(async () => {});
+
+    await act(() => {
+      result.current.onErrorHaptic();
+    });
+
+    expect(mockNotification).toHaveBeenCalledWith(Haptics.NotificationFeedbackType.Error);
+    expect(mockImpact).not.toHaveBeenCalled();
+  });
+
+  it("does NOT fire the error haptic when vibEnabled is false", async () => {
+    mockGet.mockResolvedValue("false");
+    const { result } = await renderHook(() => useHaptic());
+    await act(async () => {});
+
+    await act(() => {
+      result.current.onErrorHaptic();
+    });
+
+    expect(mockNotification).not.toHaveBeenCalled();
   });
 });
