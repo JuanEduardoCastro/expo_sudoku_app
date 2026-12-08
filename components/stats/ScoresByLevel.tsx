@@ -5,15 +5,16 @@ import { textVar } from "@/constants/textVar";
 import { TColors } from "@/constants/types";
 import useStyles from "@/hooks/useStyles";
 import { useGameScoresStore } from "@/store/store_zustand";
-import React from "react";
+import React, { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import AppText from "../shared/AppText";
 import LevelStatCard from "./LevelStatCard";
 
 const ScoresByLevel = () => {
   const { styles } = useStyles(createStyles);
-
   const { scoresByLevels } = useGameScoresStore();
+
+  const [openLevel, setOpenLevel] = useState<number | null>(null);
 
   const levels = getLevels(SCHEMES);
 
@@ -28,6 +29,8 @@ const ScoresByLevel = () => {
             key={levelStats.level}
             levelStats={levelStats}
             levelColor={levels[levelStats.level - 1].color}
+            expanded={openLevel === levelStats.level}
+            onPress={() => setOpenLevel(openLevel === levelStats.level ? null : levelStats.level)}
           />
         ))}
       </View>

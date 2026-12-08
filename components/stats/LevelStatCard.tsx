@@ -3,8 +3,9 @@ import { textVar } from "@/constants/textVar";
 import { TColors } from "@/constants/types";
 import useStyles from "@/hooks/useStyles";
 import { formatDecimal, formatSeconds } from "@/utils/formatters";
-import React, { useState } from "react";
+import React from "react";
 import { Pressable, StyleSheet, View } from "react-native";
+import Animated, { FadeIn, FadeOut, LinearTransition } from "react-native-reanimated";
 import AppText from "../shared/AppText";
 
 type LevelStatsProps = {
@@ -17,16 +18,23 @@ type LevelStatsProps = {
     totalGames?: number;
   };
   levelColor: string;
+  expanded: boolean;
+  onPress: () => void;
 };
 
-const LevelStatCard = ({ levelStats, levelColor }: LevelStatsProps) => {
+const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
+
+const LevelStatCard = ({ levelStats, levelColor, expanded, onPress }: LevelStatsProps) => {
   const { styles } = useStyles(createStyles);
 
-  const [toggleCard, setToggleCard] = useState(false);
   const notStarted = levelStats.totalGames === 0 || levelStats.totalGames === undefined;
 
   return (
-    <Pressable style={[styles.levelStatCard]} onPress={() => setToggleCard(!toggleCard)}>
+    <AnimatedPressable
+      style={[styles.levelStatCard]}
+      onPress={onPress}
+      layout={LinearTransition.duration(300)}
+    >
       <View style={[styles.levelStatBar, { backgroundColor: levelColor }]} />
       <View style={styles.levelStatBody}>
         <View style={styles.resumeStatBody}>
@@ -36,12 +44,15 @@ const LevelStatCard = ({ levelStats, levelColor }: LevelStatsProps) => {
               alignItems: "flex-start",
               paddingVertical: verticalScale(4),
               gap: 6,
-              // backgroundColor: "lightblue",
             }}
           >
             <AppText style={styles.levelStatName}>{levelStats.name}</AppText>
-            {!toggleCard && (
-              <View style={styles.levelStatData}>
+            {!expanded && (
+              <Animated.View
+                style={styles.levelStatData}
+                entering={FadeIn.duration(200).delay(100)}
+                exiting={FadeOut.duration(120)}
+              >
                 {notStarted ? (
                   <AppText style={styles.levelStatMeta}>Not started yet</AppText>
                 ) : (
@@ -53,22 +64,27 @@ const LevelStatCard = ({ levelStats, levelColor }: LevelStatsProps) => {
                     <AppText style={styles.levelStatMeta}>{levelStats.totalGames} games</AppText>
                   </>
                 )}
-              </View>
+              </Animated.View>
             )}
           </View>
           <View style={styles.expandArrowBlock}>
-            <AppText
-              style={[
-                styles.expandArrow,
-                { transform: [{ rotate: !toggleCard ? "-90deg" : "90deg" }] },
-              ]}
+            <Animated.View
+              style={{
+                transform: [{ rotate: expanded ? "90deg" : "-90deg" }],
+                transitionProperty: "transform",
+                transitionDuration: "300ms",
+              }}
             >
-              ‹
-            </AppText>
+              <AppText style={[styles.expandArrow]}>‹</AppText>
+            </Animated.View>
           </View>
         </View>
-        {toggleCard && (
-          <View style={styles.expandContainer}>
+        {expanded && (
+          <Animated.View
+            style={styles.expandContainer}
+            entering={FadeIn.duration(200).delay(100)}
+            exiting={FadeOut.duration(120)}
+          >
             <View style={styles.expandBody}>
               {notStarted ? (
                 <AppText style={styles.levelStatMeta}>
@@ -99,10 +115,10 @@ const LevelStatCard = ({ levelStats, levelColor }: LevelStatsProps) => {
                 </View>
               )}
             </View>
-          </View>
+          </Animated.View>
         )}
       </View>
-    </Pressable>
+    </AnimatedPressable>
   );
 };
 
