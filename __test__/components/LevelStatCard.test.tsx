@@ -10,27 +10,32 @@ const mockStats = {
   level: 1,
 };
 
+const renderCard = (props: { expanded?: boolean; onPress?: () => void; bestTime?: number } = {}) =>
+  render(
+    <LevelStatCard
+      levelStats={{ ...mockStats, bestTime: props.bestTime ?? mockStats.bestTime }}
+      levelColor={"#99F6E4"}
+      expanded={props.expanded ?? false}
+      onPress={props.onPress ?? jest.fn()}
+    />,
+  );
+
 describe("LevelStatsCard", () => {
   it("renders the level name", async () => {
-    const { getByText } = await render(<LevelStatCard levelStats={mockStats} levelColor={"#99F6E4"} />);
+    const { getByText } = await renderCard();
 
     expect(getByText("Easy")).toBeTruthy();
   });
 
   it("show max points in collapsed state", async () => {
-    const { getByText } = await render(<LevelStatCard levelStats={mockStats} levelColor={"#99F6E4"} />);
+    const { getByText, queryByText } = await renderCard();
 
     expect(getByText("Best 1,200")).toBeTruthy();
+    expect(queryByText("Best time")).toBeNull();
   });
 
-  it("expands to show detailed stats when pressed", async () => {
-    const { getByText, queryByText } = await render(
-      <LevelStatCard levelStats={mockStats} levelColor={"#99F6E4"} />,
-    );
-
-    expect(queryByText("Best time")).toBeNull();
-
-    await fireEvent.press(getByText("Easy"));
+  it("expands to show detailed stats when expanded", async () => {
+    const { getByText } = await renderCard({ expanded: true });
 
     expect(getByText("Best time")).toBeTruthy();
     expect(getByText("Max points")).toBeTruthy();
@@ -39,29 +44,22 @@ describe("LevelStatsCard", () => {
   });
 
   it("shows formatted bestTime when expanded", async () => {
-    const { getByText } = await render(<LevelStatCard levelStats={mockStats} levelColor={"#99F6E4"} />);
-
-    await fireEvent.press(getByText("Easy"));
+    const { getByText } = await renderCard({ expanded: true });
 
     expect(getByText("01:35 m")).toBeTruthy();
   });
 
   it("shows -- for bestTime when it is 0", async () => {
-    const { getByText } = await render(
-      <LevelStatCard levelStats={{ ...mockStats, bestTime: 0 }} levelColor={"#99F6E4"} />,
-    );
+    const { getByText } = await renderCard({ bestTime: 0, expanded: true });
 
-    await fireEvent.press(getByText("Easy"));
     expect(getByText("--")).toBeTruthy();
   });
 
-  it("collapses back when pressed a second time", async () => {
-    const { getByText, queryByText } = await render(
-      <LevelStatCard levelStats={mockStats} levelColor={"#99F6E4"} />,
-    );
+  it("calls onPress when pressed", async () => {
+    const onPress = jest.fn();
+    const { getByText } = await renderCard({ onPress });
 
     await fireEvent.press(getByText("Easy"));
-    await fireEvent.press(getByText("Easy"));
-    expect(queryByText("Best time")).toBeNull();
+    expect(onPress).toHaveBeenCalledTimes(1);
   });
 });

@@ -222,7 +222,7 @@ expo_sudoku_app/
 
 - **4 Difficulty Levels:** Easy, Medium, Hard, Expert
 - **Level Lock:** Easy and Medium are always open; Hard and Expert unlock after completing `LEVEL_UNLOCK_GAMES` (3) games on the previous level. A locked card shows "🔒 Complete 3 games to unlock"; tapping it opens a modal with progress (`N/3`). Logic in `isLevelLocked()` (`constants/levels.ts`), used by `LevelBox` and `app/index.tsx`
-- **Onboarding Modal:** "Welcome to SUDOKU" modal on Home. "Show me how!" sets `hasSeenOnboarding="true"` and opens Instructions; "Let's play!" sets it to `"false"`. Note: `onboardingModal` state initializes to `true`, so the modal currently appears on every launch regardless of the stored flag
+- **Onboarding Modal:** "Welcome to SUDOKU" modal on Home, hidden on first render (`useState(false)`) and shown after reading `hasSeenOnboarding` from SQLite. "Show me how!" sets `hasSeenOnboarding="true"` and opens Instructions → never shown again. "Let's play!" sets it to `"false"` and only closes it → shown again on the next launch. The check is `!== "true"` on purpose: the stored `"false"` is a non-empty (truthy) string, so `!value` would hide it too. Maestro flows rely on the modal showing until "Show me how!" is tapped
 - **Board Generation:** Backtracking algorithm with configurable cell removal, unique solution guaranteed
 - **Solution-based Validation:** Player input compared against pre-generated solution (not board rules)
 - **Clue System:** Spend points to reveal a cell (cost: 3 × factor); highlighted number on pad auto-clears after 5 seconds
@@ -517,7 +517,9 @@ const { board, selectedCell, highlightedCells, rotatedCells, clueCell,
 - `cluetimeoutRef` — auto-clears clue number pad highlight after 5 seconds; cancelled immediately if user places the correct number
 - Wrong number placement deselects the cell and clears highlights
 - Non-editable cells can be selected for reference; pressing a number pad button while one is selected deselects it, sets `activeNumber` to the pressed number (highlighting matching cells), and shows "Select an empty cell first"
-- Streak-broke modal fires exactly once at `errors === 4`; subsequent errors only trigger the "Invalid number" notification
+- Streak-broke modal fires exactly once at `errors === 4`, opened directly in the wrong-number branch of `handleClickNumberPad` (not from an effect — `react-hooks/set-state-in-effect`); subsequent errors only trigger the "Invalid number" notification. A resumed game never re-opens it (nothing runs on mount)
+- Android hardware/gesture back is blocked on the board (`BackHandler` returning `true`); iOS swipe-back is off via `gestureEnabled: false` on the `Game` screen in `_layout.tsx`. The only way out is the in-app back button (`handleGoBackAndSaveCurrent` → save + `router.back()`)
+- The board store (`score`, `errors`, `factor`) is **not** reset on exit (it caused a visible flash to 0 before navigating). Instead every entry sets it: `Game.tsx` calls `resetBoard()` for a new game, resume loads score/errors from the saved game, and `factor` is recalculated on mount
 
 ### useHaptic (`hooks/useHaptic.tsx`)
 
@@ -625,7 +627,7 @@ Multi-purpose modal.
 
 **Props:** `{ visible, title, icon, content, content2, cancelText, acceptText, isFinishedModal, finishedData }`
 
-- `finishedData: { score, timer, errors }` — when `isFinishedModal=true`, renders 3 stat boxes
+- `finishedData: { score, timer, errors, isNewScoreRecord, isNewTimeRecord }` — when `isFinishedModal=true`, renders 3 stat boxes plus "🏆 Best score!" / "🏆 Best time!" pills in a wrapping row; the badge row is only rendered when `hasNewRecord` (no empty gap without records)
 - 70% dark overlay
 
 #### NotificationModal (`components/shared/NotificationModal.tsx`)
@@ -653,14 +655,17 @@ Renders 6 `GlobalStatsCard` components in a 2-column grid from `useGameScoresSto
 
 #### ScoresByLevel (`components/stats/ScoresByLevel.tsx`)
 
-Maps over `scoresByLevels`, renders `LevelStatCard` for each.
+Maps over `scoresByLevels`, renders `LevelStatCard` for each. Owns the accordion state (`openLevel: number | null`): only one card is expanded at a time; pressing the open card collapses it.
 
 #### LevelStatCard (`components/stats/LevelStatCard.tsx`)
 
-Expandable card with colored left bar.
+Controlled expandable card with colored left bar.
 
-- Collapsed: level name + max points
+**Props:** `{ levelStats, levelColor, expanded, onPress }`
+
+- Collapsed: level name + max points + games
 - Expanded: 4 tiles (best time, max points, games, streak)
+- Animated with Reanimated layout animations: root is an `AnimatedPressable` with `layout={LinearTransition}` (siblings slide), summary/details use `entering={FadeIn}` / `exiting={FadeOut}`, arrow rotates via a Reanimated 4 CSS transition (`transitionProperty: "transform"`). Respects the system Reduce Motion setting
 
 ### Root
 
@@ -810,7 +815,7 @@ Three workflows in `.eas/workflows/`, run on Expo's infrastructure (not GitHub A
 - `jest.config.js`: `jest-expo` preset; matches `**/__test__/**/*.test.ts(x)`
 - `moduleNameMapper` swaps `@/hooks/useStyles`, `@/context/ColorModeContext`, `expo-audio` and `react-native-reanimated` for files in `__mocks__/`, then maps `@/*` to the root
 - RNTL 14 API is async: always `await render(...)`, `await renderHook(...)`, `await fireEvent.press(...)`, `await act(...)` inside `async` tests (migrated with the official `rntl-v14-async-functions` codemod)
-- The Reanimated mock's `useSharedValue` supports `.value`, `.get()` and `.set()`
+- The Reanimated mock (`__mocks__/react-native-reanimated.js`) sets `__esModule: true` (otherwise `import Animated from …` gets the whole module and `Animated.View` is undefined); `useSharedValue` supports `.value`, `.get()` and `.set()`; `FadeIn` / `FadeOut` / `LinearTransition` are no-op chainable builders — add new layout animations there when a component uses them
 - Runs in CI via `ci-fast.yaml` together with lint and typecheck
 
 **E2E (Maestro):** `npm run test:e2e`

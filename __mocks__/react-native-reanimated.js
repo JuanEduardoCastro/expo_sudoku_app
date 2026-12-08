@@ -1,6 +1,13 @@
-const Animated = require("react-native").Animated;
-
+const mockLayoutAnimation = () => {
+  const builder = {};
+  const methods = ["duration", "delay", "easing", "springify", "damping"];
+  methods.forEach((method) => {
+    builder[method] = () => builder;
+  });
+  return builder;
+};
 module.exports = {
+  __esModule: true,
   default: {
     createAnimatedComponent: (component) => component,
     View: require("react-native").View,
@@ -29,4 +36,7 @@ module.exports = {
   withRepeat: jest.fn((animation) => animation),
   withSequence: jest.fn((...args) => args[0]),
   createAnimatedComponent: (component) => component,
+  FadeIn: mockLayoutAnimation(),
+  FadeOut: mockLayoutAnimation(),
+  LinearTransition: mockLayoutAnimation(),
 };

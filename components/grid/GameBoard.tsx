@@ -63,7 +63,6 @@ const GameBoard = (props: GameBoardProps) => {
     timer,
     formatTimer,
     notification,
-    resetBoard,
     isNewScoreRecord,
     isNewTimeRecord,
   } = useGameBoard(props);
@@ -225,7 +224,6 @@ const GameBoard = (props: GameBoardProps) => {
           acceptOnPress={() => {
             setGameCompleteModal(false);
             router.back();
-            resetBoard();
           }}
           acceptText={"Continue"}
           finishedData={{ score, timer, errors, isNewScoreRecord, isNewTimeRecord }}
