@@ -142,7 +142,10 @@ const GameBoard = (props: GameBoardProps) => {
 
       <View style={[styles.boardWrap, SHADOW.standard]}>
         {board.map((row, rowIndex) => (
-          <View key={rowIndex} style={{ flexDirection: "row" }}>
+          <View
+            key={rowIndex}
+            style={{ flexDirection: "row", zIndex: selectedCell?.row === rowIndex ? 1 : 0 }}
+          >
             {row.map((cell, colIndex) => (
               <NumberCell
                 key={`${rowIndex},${colIndex}`}

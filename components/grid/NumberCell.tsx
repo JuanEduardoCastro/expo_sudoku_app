@@ -1,5 +1,6 @@
 import { CellProps } from "@/app/Game";
 import { CELL_SIZE } from "@/constants/dimensions";
+import { SHADOW } from "@/constants/shadows";
 import { TColors } from "@/constants/types";
 import { useColorMode } from "@/context/ColorModeContext";
 import useStyles from "@/hooks/useStyles";
@@ -93,6 +94,10 @@ const NumberCell = ({
         },
         selected && {
           backgroundColor: colors.accentBase,
+          borderRadius: 6,
+          transform: [{ scale: 1.08 }],
+          zIndex: 1,
+          ...SHADOW.medium,
           // borderWidth: 3,
           // borderColor: colors.border,
         },
