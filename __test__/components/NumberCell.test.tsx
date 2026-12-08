@@ -12,7 +12,9 @@ const makeCell = (overrides: Partial<CellProps> = {}): CellProps => ({
 
 describe("NumberCell", () => {
   it("renders the cell value when it has one", async () => {
-    const { getByText } = await render(<NumberCell cell={makeCell({ value: 7 })} onPress={jest.fn()} />);
+    const { getByText } = await render(
+      <NumberCell cell={makeCell({ value: 7 })} onPress={jest.fn()} />,
+    );
 
     expect(getByText("7")).toBeTruthy();
   });
@@ -35,5 +37,26 @@ describe("NumberCell", () => {
     await fireEvent.press(getByText("2"));
 
     expect(mockOnPress).toHaveBeenCalledWith(cell);
+  });
+
+  it("labels a puzzle number as given", async () => {
+    const cell = makeCell({ value: 7, editable: false, given: true });
+    const { getByLabelText } = await render(<NumberCell cell={cell} onPress={jest.fn()} />);
+
+    expect(getByLabelText("Row 1, column 1 value 7, given")).toBeTruthy();
+  });
+
+  it("does not label a player-placed number as given", async () => {
+    const cell = makeCell({ value: 5, editable: false, given: false });
+    const { getByLabelText } = await render(<NumberCell cell={cell} onPress={jest.fn()} />);
+
+    expect(getByLabelText("Row 1, column 1 value 5")).toBeTruthy();
+  });
+
+  it("falls back to editable when an old saved cell has no given field", async () => {
+    const cell = makeCell({ value: 3, editable: false });
+    const { getByLabelText } = await render(<NumberCell cell={cell} onPress={jest.fn()} />);
+
+    expect(getByLabelText("Row 1, column 1 value 3, given")).toBeTruthy();
   });
 });

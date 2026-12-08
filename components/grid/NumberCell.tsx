@@ -53,6 +53,9 @@ const NumberCell = ({
     };
   });
 
+  const isGiven = cell.given ?? !cell.editable;
+  const isPlayerNumber = cell.value !== null && !isGiven;
+
   useEffect(() => {
     if (!rotate) return;
 
@@ -78,7 +81,7 @@ const NumberCell = ({
     <Pressable
       accessibilityLabel={
         cell.value
-          ? `Row ${cell.row + 1}, column ${cell.col + 1} value ${cell.value}${!cell.editable ? ", given" : ""}`
+          ? `Row ${cell.row + 1}, column ${cell.col + 1} value ${cell.value}${isGiven ? ", given" : ""}`
           : `Row ${cell.row + 1}, column ${cell.col + 1}, empty`
       }
       accessibilityHint={cell.editable ? "Double tap to select" : undefined}
@@ -95,7 +98,7 @@ const NumberCell = ({
         selected && {
           backgroundColor: colors.accentBase,
           borderRadius: 6,
-          transform: [{ scale: 1.08 }],
+          transform: [{ scale: 1.06 }],
           zIndex: 1,
           ...SHADOW.medium,
           // borderWidth: 3,
@@ -127,6 +130,7 @@ const NumberCell = ({
         allowFontScaling={false}
         style={[
           styles.numberText,
+          isPlayerNumber && { color: colorMode === "dark" ? colors.accentSoft : colors.accentBase },
           rotatesCells && animatedStyle,
           selected && animatedStyle,
           selected && { color: colors.accentLight },

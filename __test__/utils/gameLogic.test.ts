@@ -160,6 +160,14 @@ describe("generatesBoard", () => {
 
     expect(mediumFilled.length).toBeLessThan(easyFilled.length);
   });
+
+  it("marks exactly the filled cells as given", () => {
+    const { board } = generatesBoard(0.5);
+
+    board.flat().forEach((cell) => {
+      expect(cell.given).toBe(cell.value !== null);
+    });
+  });
 });
 
 describe("pickStartingNumber", () => {

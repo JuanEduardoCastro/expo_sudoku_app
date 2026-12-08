@@ -127,6 +127,12 @@ export const generatesBoard = (difficulty: number): GeneratesBoard => {
     }
   }
 
+  board.forEach((row) =>
+    row.forEach((cell) => {
+      cell.given = cell.value !== null;
+    }),
+  );
+
   return { board, solution };
 };
 
