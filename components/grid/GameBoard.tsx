@@ -1,6 +1,12 @@
 import { Board } from "@/app/Game";
 import { SCHEMES } from "@/constants/colors";
-import { BOARD_WIDTH, H_PAD, moderateScale, scale, verticalScale } from "@/constants/dimensions";
+import {
+  BOARD_WIDTH,
+  GAME_H_PAD,
+  moderateScale,
+  scale,
+  verticalScale,
+} from "@/constants/dimensions";
 import { getLevels } from "@/constants/levels";
 import { SHADOW } from "@/constants/shadows";
 import { textVar } from "@/constants/textVar";
@@ -251,7 +257,7 @@ const createStyles = (colors: TColors) =>
     container: {
       flex: 1,
       justifyContent: "flex-start",
-      padding: H_PAD,
+      padding: GAME_H_PAD,
     },
     topBar: {
       backgroundColor: colors.surface,
