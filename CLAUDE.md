@@ -627,7 +627,7 @@ Multi-purpose modal.
 
 **Props:** `{ visible, title, icon, content, content2, cancelText, acceptText, isFinishedModal, finishedData }`
 
-- `finishedData: { score, timer, errors }` — when `isFinishedModal=true`, renders 3 stat boxes
+- `finishedData: { score, timer, errors, isNewScoreRecord, isNewTimeRecord }` — when `isFinishedModal=true`, renders 3 stat boxes plus "🏆 Best score!" / "🏆 Best time!" pills in a wrapping row; the badge row is only rendered when `hasNewRecord` (no empty gap without records)
 - 70% dark overlay
 
 #### NotificationModal (`components/shared/NotificationModal.tsx`)
