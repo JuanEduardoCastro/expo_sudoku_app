@@ -70,4 +70,44 @@ describe("ConfirmationModal", () => {
 
     expect(queryByText("Cancel")).toBeNull();
   });
+
+  it("hides the record badges when there is no new record", async () => {
+    const { queryByText } = await render(
+      <ConfirmationModal
+        visible
+        isFinishedModal
+        title="Game complete!"
+        acceptText="Continue"
+        finishedData={{
+          score: 100,
+          timer: 90,
+          errors: 0,
+          isNewScoreRecord: false,
+          isNewTimeRecord: false,
+        }}
+      />,
+    );
+    expect(queryByText("🏆 Best score!")).toBeNull();
+    expect(queryByText("🏆 Best time!")).toBeNull();
+  });
+
+  it("shows both record badges when both records are beaten", async () => {
+    const { getByText } = await render(
+      <ConfirmationModal
+        visible
+        isFinishedModal
+        title="Game complete!"
+        acceptText="Continue"
+        finishedData={{
+          score: 100,
+          timer: 90,
+          errors: 0,
+          isNewScoreRecord: true,
+          isNewTimeRecord: true,
+        }}
+      />,
+    );
+    expect(getByText("🏆 Best score!")).toBeTruthy();
+    expect(getByText("🏆 Best time!")).toBeTruthy();
+  });
 });

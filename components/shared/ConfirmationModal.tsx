@@ -41,6 +41,7 @@ const ConfirmationModal = ({
   finishedData,
 }: ConfirmationModalProps) => {
   const { styles } = useStyles(createStyles);
+  const hasNewRecord = !!(finishedData?.isNewScoreRecord || finishedData?.isNewTimeRecord);
 
   return (
     <Modal animationType="fade" transparent={true} visible={visible}>
@@ -78,14 +79,16 @@ const ConfirmationModal = ({
                   <AppText style={styles.statLabel}>Errors</AppText>
                 </View>
               </View>
-              <View style={styles.recordBadgeBox}>
-                {finishedData?.isNewScoreRecord && (
-                  <AppText style={styles.recordBadge}>🏆 Best score!</AppText>
-                )}
-                {finishedData?.isNewTimeRecord && (
-                  <AppText style={styles.recordBadge}>🏆 Best time!</AppText>
-                )}
-              </View>
+              {hasNewRecord && (
+                <View style={styles.recordBadgeBox}>
+                  {finishedData?.isNewScoreRecord && (
+                    <AppText style={styles.recordBadge}>🏆 Best score!</AppText>
+                  )}
+                  {finishedData?.isNewTimeRecord && (
+                    <AppText style={styles.recordBadge}>🏆 Best time!</AppText>
+                  )}
+                </View>
+              )}
             </>
           )}
 
@@ -180,12 +183,23 @@ const createStyles = (colors: TColors) =>
       color: colors.textMuted,
     },
     recordBadgeBox: {
-      height: verticalScale(32),
-      justifyContent: "flex-end",
+      flexDirection: "row",
+      flexWrap: "wrap",
+      justifyContent: "center",
+      gap: 8,
+      marginTop: verticalScale(12),
+      // height: verticalScale(32),
     },
     recordBadge: {
       ...textVar.smallBold,
       color: colors.accentBase,
+      backgroundColor: colors.surface2,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: moderateScale(14),
+      overflow: "hidden",
+      paddingHorizontal: scale(10),
+      paddingVertical: verticalScale(4),
     },
     buttonBox: {
       flexDirection: "row",
