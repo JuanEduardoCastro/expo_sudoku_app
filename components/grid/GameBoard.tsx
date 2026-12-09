@@ -19,6 +19,7 @@ import useGameBoard from "@/hooks/useGameBoard";
 import useStyles from "@/hooks/useStyles";
 import { useRouter } from "expo-router";
 import React, { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { LayoutChangeEvent, Pressable, StyleSheet, View } from "react-native";
 import { useReducedMotion } from "react-native-reanimated";
 import AppText from "../shared/AppText";
@@ -39,6 +40,7 @@ export type GameBoardProps = {
 const GameBoard = (props: GameBoardProps) => {
   const { colorMode } = useColorMode();
   const { colors, styles } = useStyles(createStyles);
+  const { t } = useTranslation();
   const router = useRouter();
   const reduceMotion = useReducedMotion();
 
@@ -104,7 +106,7 @@ const GameBoard = (props: GameBoardProps) => {
     <View style={styles.container}>
       <View style={[styles.topBar, SHADOW.standard]}>
         <Pressable
-          accessibilityLabel="Save and go back"
+          accessibilityLabel={t("game.saveAndBack")}
           accessibilityRole="button"
           onPress={handleGoBackAndSaveCurrent}
         >
@@ -141,7 +143,7 @@ const GameBoard = (props: GameBoardProps) => {
 
       <View style={[styles.scoreCard, SHADOW.standard]}>
         <View style={styles.scoreBlock}>
-          <AppText style={styles.scoreCaption}>SCORE</AppText>
+          <AppText style={styles.scoreCaption}>{t("game.score")}</AppText>
           <AppText style={styles.scoreNum} adjustsFontSizeToFit numberOfLines={1}>
             {score}
           </AppText>
@@ -151,7 +153,7 @@ const GameBoard = (props: GameBoardProps) => {
           <AppText style={styles.factorNum}>{factor}</AppText>
         </View>
         <View style={styles.scoreBlock}>
-          <AppText style={styles.scoreCaption}>ERRORS</AppText>
+          <AppText style={styles.scoreCaption}>{t("game.errors")}</AppText>
           <View style={styles.dotRow}>
             {[0, 1, 2].map((i) => (
               <View
@@ -199,13 +201,13 @@ const GameBoard = (props: GameBoardProps) => {
 
       <View style={styles.bottomRow}>
         <Pressable
-          accessibilityLabel={`Clues remaining: ${remainingClues}`}
-          accessibilityHint="One tap to reveal a number in the selected cell"
+          accessibilityLabel={t("game.clues", { clues: remainingClues })}
+          accessibilityHint={t("game.cluesHint")}
           accessibilityRole="button"
           style={styles.clueRow}
           onPress={handleClueCount}
         >
-          <AppText style={styles.clueCaption}>CLUES</AppText>
+          <AppText style={styles.clueCaption}>{t("game.clues")}</AppText>
           <View style={styles.dotRow}>
             {[0, 1, 2].map((i) => (
               <View
@@ -254,12 +256,12 @@ const GameBoard = (props: GameBoardProps) => {
       {
         <ConfirmationModal
           visible={noCluesModal}
-          title={"No clues left!"}
+          title={t("game.noCluesTitle")}
           icon={"💡"}
-          content={"You've used all your clues for this game."}
-          content2={"Keep going - you've got this!"}
+          content={t("game.noCluesContent")}
+          content2={t("game.noCluesContent2")}
           acceptOnPress={() => setNoCluesModal(false)}
-          acceptText={"Got it!"}
+          acceptText={t("common.gotIt")}
           // future: add "watch ad" button here
         />
       }
@@ -268,12 +270,12 @@ const GameBoard = (props: GameBoardProps) => {
           visible={gameCompleteModal}
           isFinishedModal={true}
           icon={"🎉"}
-          title={"Game complete!"}
+          title={t("game.completeTitle")}
           acceptOnPress={() => {
             setGameCompleteModal(false);
             router.back();
           }}
-          acceptText={"Continue"}
+          acceptText={t("common.continue")}
           finishedData={{ score, timer, errors, isNewScoreRecord, isNewTimeRecord }}
         />
       }
@@ -281,11 +283,11 @@ const GameBoard = (props: GameBoardProps) => {
         <ConfirmationModal
           visible={streakBrokeModal}
           icon={"⚠️"}
-          title={"Oh no!"}
-          content={"You lost your streak!"}
-          content2={"Keep going - the game is not over!"}
+          title={t("game.streakTitle")}
+          content={t("game.streakContent")}
+          content2={t("game.streakContent2")}
           acceptOnPress={() => setStreakBrokeModal(false)}
-          acceptText={"Continue"}
+          acceptText={t("common.continue")}
         />
       }
     </View>
@@ -339,11 +341,12 @@ const createStyles = (colors: TColors) =>
       ...textVar.mediumBold,
     },
     timeLabel: {
-      width: scale(60),
+      minWidth: scale(60),
       color: colors.text,
       ...textVar.baseBold,
       letterSpacing: 1,
       textAlign: "right",
+      fontVariant: ["tabular-nums"],
     },
     scoreCard: {
       backgroundColor: colors.surface,

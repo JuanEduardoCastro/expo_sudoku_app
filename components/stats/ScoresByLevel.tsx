@@ -6,12 +6,14 @@ import { TColors } from "@/constants/types";
 import useStyles from "@/hooks/useStyles";
 import { useGameScoresStore } from "@/store/store_zustand";
 import React, { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import AppText from "../shared/AppText";
 import LevelStatCard from "./LevelStatCard";
 
 const ScoresByLevel = () => {
   const { styles } = useStyles(createStyles);
+  const { t } = useTranslation();
   const { scoresByLevels } = useGameScoresStore();
 
   const [openLevel, setOpenLevel] = useState<number | null>(null);
@@ -20,7 +22,7 @@ const ScoresByLevel = () => {
 
   return (
     <View style={styles.statsSection}>
-      <AppText style={styles.statsTitle}>BY LEVEL</AppText>
+      <AppText style={styles.statsTitle}>{t("stats.byLevel")}</AppText>
       <View style={{ height: verticalScale(12) }} />
 
       <View style={styles.statsGrid}>

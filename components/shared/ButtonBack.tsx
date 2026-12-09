@@ -2,6 +2,7 @@ import { moderateScale, scale } from "@/constants/dimensions";
 import { TColors } from "@/constants/types";
 import useStyles from "@/hooks/useStyles";
 import React from "react";
+import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet } from "react-native";
 import AppText from "./AppText";
 
@@ -12,10 +13,11 @@ export type ButtonBackProps = {
 
 const ButtonBack = ({ title, onPress }: ButtonBackProps) => {
   const { colors, styles } = useStyles(createStyles);
+  const { t } = useTranslation();
 
   return (
     <Pressable
-      accessibilityLabel="Go back"
+      accessibilityLabel={t("common.goBack")}
       accessibilityRole="button"
       onPress={onPress}
       style={styles.backButton}

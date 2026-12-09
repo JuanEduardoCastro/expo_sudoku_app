@@ -1,6 +1,7 @@
 import { CellProps } from "@/app/Game";
 import NumberCell from "@/components/grid/NumberCell";
-import { fireEvent, render } from "@testing-library/react-native";
+import i18n from "@/i18n";
+import { act, fireEvent, render } from "@testing-library/react-native";
 import { withDelay } from "react-native-reanimated";
 
 const makeCell = (overrides: Partial<CellProps> = {}): CellProps => ({
@@ -80,5 +81,19 @@ describe("NumberCell", () => {
     await rerender(<NumberCell cell={cell} onPress={jest.fn()} spinKey={1} />);
     // rotation + scale
     expect(withDelay).toHaveBeenCalledTimes(2);
+  });
+
+  it("reads the label in the current language", async () => {
+    await act(async () => {
+      await i18n.changeLanguage("es");
+    });
+    const cell = makeCell({ value: 7, editable: false, given: true });
+    const { getByLabelText } = await render(<NumberCell cell={cell} onPress={jest.fn()} />);
+
+    expect(getByLabelText("Fila 1, columna 1, valor 7, número inicial")).toBeTruthy();
+
+    await act(async () => {
+      await i18n.changeLanguage("en");
+    });
   });
 });

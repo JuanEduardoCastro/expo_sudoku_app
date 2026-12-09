@@ -1,5 +1,6 @@
 import { moderateScale, scale, verticalScale } from "@/constants/dimensions";
 import { textVar } from "@/constants/textVar";
+import i18n from "@/i18n";
 import * as Sentry from "@sentry/react-native";
 import React, { ReactNode } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
@@ -27,10 +28,10 @@ export class ErrorBoundary extends React.Component<Props, State> {
     if (this.state.hasError) {
       return (
         <View style={styles.container}>
-          <AppText style={styles.title}>Something went wrong.</AppText>
-          <AppText style={styles.message}>The app encountered an unexpected error.</AppText>
+          <AppText style={styles.title}>{i18n.t("errorBoundary.title")}</AppText>
+          <AppText style={styles.message}>{i18n.t("errorBoundary.message")}</AppText>
           <Pressable style={styles.button} onPress={() => this.setState({ hasError: false })}>
-            <AppText style={styles.buttonText}>Try again!</AppText>
+            <AppText style={styles.buttonText}>{i18n.t("errorBoundary.retry")}</AppText>
           </Pressable>
         </View>
       );

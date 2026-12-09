@@ -1,7 +1,21 @@
 import useLevel from "@/hooks/useLevel";
-import { renderHook } from "@testing-library/react-native";
+import i18n from "@/i18n";
+import { act, renderHook } from "@testing-library/react-native";
 
 describe("useLevel", () => {
+  it("returns the level name in the current language", async () => {
+    await act(async () => {
+      await i18n.changeLanguage("es");
+    });
+    const { result } = await renderHook(() => useLevel(1));
+
+    expect(result.current.levelString).toBe("Fácil");
+
+    await act(async () => {
+      await i18n.changeLanguage("en");
+    });
+  });
+
   it("returns correct config for level 1 (Easy)", async () => {
     const { result } = await renderHook(() => useLevel(1));
 

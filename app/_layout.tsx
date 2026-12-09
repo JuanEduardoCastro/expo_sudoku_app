@@ -1,6 +1,8 @@
 import { ErrorBoundary } from "@/components/shared/ErrorBoundary";
 import { ColorModeProvider } from "@/context/ColorModeContext";
 import migrations from "@/drizzle/migrations";
+import "@/i18n";
+import { loadStoredLanguage } from "@/i18n/language";
 import { initializeDbInstance, savedGamesService } from "@/store/dbServices";
 import * as schema from "@/store/schema";
 import { useBoardStore, useGameScoresStore } from "@/store/store_zustand";
@@ -45,6 +47,7 @@ export default Sentry.wrap(function RootLayout() {
       await seedInitialData(drizzleDB);
       await migrateSettings();
       await useGameScoresStore.getState().loadFromDatabase();
+      await loadStoredLanguage();
 
       // TEMP: hardcoded stats for screenshot — remove after
       // __DEV__ && setDumbGlobalScores();

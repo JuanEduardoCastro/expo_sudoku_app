@@ -8,7 +8,7 @@ A feature-rich Sudoku mobile application built with React Native and Expo SDK 58
 **Platform:** iOS (minimum 16.4), Android, Web
 **Bundle ID (iOS):** com.juancastro.sudokuapp
 **Package (Android):** com.juancastro.sudokuapp
-**Documentation Updated:** 2026-12-04
+**Documentation Updated:** 2026-12-09
 
 ---
 
@@ -77,6 +77,11 @@ A feature-rich Sudoku mobile application built with React Native and Expo SDK 58
 - **Expo SQLite:** Primary persistence layer for all data
 - **AsyncStorage:** 2.2.0 — used only during one-time migration
 - **Expo Sharing:** For database backup export
+
+### Localization
+
+- **Expo Localization:** 58.0.5 (native module — device languages via `getLocales()`; config plugin `supportedLocales` en/es)
+- **i18next:** 27.2 + **react-i18next:** 18.0 (pure JS)
 
 ### Monitoring
 
@@ -164,9 +169,15 @@ expo_sudoku_app/
 │   ├── types.ts                 # Shared TypeScript types
 │   └── initialGrid.ts           # EMPTY_GRID_STATE, numbersPad
 │
+├── i18n/
+│   ├── index.ts                 # i18next init (device language, sync), SUPPORTED_LANGUAGES, getDeviceLanguage()
+│   ├── language.ts              # loadStoredLanguage() / setAppLanguage() — SQLite-persisted choice
+│   ├── i18next.d.ts             # Typed keys (CustomTypeOptions → typeof en)
+│   └── locales/                 # en.ts (source of truth), es.ts (typed `typeof en`)
+│
 ├── utils/
 │   ├── gameLogic.ts             # Sudoku board gen & validation algorithms
-│   ├── formatters.ts            # formatSeconds(), formatDecimal
+│   ├── formatters.ts            # formatSeconds(), formatNumber() — follow the app language
 │   ├── migrateSettings.ts       # One-time AsyncStorage → SQLite migration
 │   ├── databaseBackup.ts        # Export/share DB as JSON backup
 │   └── declarations.d.ts        # Module type declarations
@@ -224,7 +235,7 @@ expo_sudoku_app/
 
 - **4 Difficulty Levels:** Easy, Medium, Hard, Expert
 - **Level Lock:** Easy and Medium are always open; Hard and Expert unlock after completing `LEVEL_UNLOCK_GAMES` (3) games on the previous level. A locked card shows "🔒 Complete 3 games to unlock"; tapping it opens a modal with progress (`N/3`). Logic in `isLevelLocked()` (`constants/levels.ts`), used by `LevelBox` and `app/index.tsx`
-- **Onboarding Modal:** "Welcome to SUDOKU" modal on Home, hidden on first render (`useState(false)`) and shown after reading `hasSeenOnboarding` from SQLite. "Show me how!" sets `hasSeenOnboarding="true"` and opens Instructions → never shown again. "Let's play!" sets it to `"false"` and only closes it → shown again on the next launch. The check is `!== "true"` on purpose: the stored `"false"` is a non-empty (truthy) string, so `!value` would hide it too. Maestro flows rely on the modal showing until "Show me how!" is tapped
+- **Onboarding Modal:** "Welcome to SUDOKU" modal on Home, hidden on first render (`useState(false)`) and shown after reading `hasSeenOnboarding` from SQLite — only while the player has no finished games (`globalScores.totalGames === 0`, read once with `useGameScoresStore.getState()`; stats are loaded before Home renders). "Show me how!" sets `hasSeenOnboarding="true"` and opens Instructions → never shown again. "Let's play!" sets it to `"false"` and only closes it → shown again on the next launch. The check is `!== "true"` on purpose: the stored `"false"` is a non-empty (truthy) string, so `!value` would hide it too. Maestro flows tap "Let's play!" as `optional` (the modal is gone once the simulator has finished games)
 - **Board Generation:** Backtracking algorithm with configurable cell removal, unique solution guaranteed
 - **Solution-based Validation:** Player input compared against pre-generated solution (not board rules)
 - **Clue System:** Spend points to reveal a cell (cost: 3 × factor); highlighted number on pad auto-clears after 5 seconds
@@ -253,6 +264,7 @@ expo_sudoku_app/
 ### Settings
 
 - Color mode (light/dark)
+- Language (English/Español) — 🌐 card toggles, persisted
 - Vibration on/off
 - Sound on/off
 
@@ -421,6 +433,27 @@ async function initializeDB(db) {
 
 ---
 
+## Localization (i18n)
+
+English + Spanish with i18next. All user-facing text is translated (Stage 3, 2026-12).
+
+Spanish style: neutral Latin American — informal `tú` imperatives ("Completa", "Toca"), simple past ("Perdiste", "usaste"), level names after "nivel" to avoid gender agreement ("el nivel Difícil"), gender-neutral phrasing ("Te damos la bienvenida"). Exception: Settings is "Ajustes" (owner's choice).
+
+Translation sections in `en.ts` / `es.ts`: `common`, `settings`, `errorBoundary`, `levels`, `levelBox`, `instructions`, `home`, `game`, `finished` (game-complete modal), `cell` / `pad` (accessibility), `stats`, `units`.
+
+- **Init:** `import "@/i18n"` at the top of `app/_layout.tsx` initializes i18next synchronously (`initAsync: false`, bundled resources) in `getDeviceLanguage()` — the first device language (in the user's preference order, by `languageCode`, not `languageRegionCode`) that is in `SUPPORTED_LANGUAGES`, else `"en"`
+- **Persisted choice:** `initializeDB` calls `loadStoredLanguage()` after `loadFromDatabase()` (`settingsService` key `language`; unknown values ignored). `SQLiteProvider` renders children only after `onInit`, so there's no English flash. `setAppLanguage(lang)` = `changeLanguage` + save
+- **Per-app language:** `expo-localization` plugin `supportedLocales` writes `CFBundleLocalizations` (iOS) and `locales_config.xml` (Android) → the OS language picker for the app; `ios.infoPlist.CFBundleAllowMixedLocalizations: true` (JS translations without `.lproj` folders)
+- **Typed keys:** `i18n/i18next.d.ts` maps resources to `typeof en` → `t("wrong.key")` is a compile error; `es.ts` is typed `typeof en` → a missing Spanish key is a compile error
+- **Usage:** `const { t } = useTranslation(); t("settings.title")`. For on/off states use one full-sentence key per state (`t(on ? "settings.soundOn" : "settings.soundOff")`) — never concatenate fragments (Spanish word order and gender differ)
+- **Interpolation & plurals:** `t("levelBox.continueSub", { level })` fills `{{level}}`; plural keys are written `key_one` / `key_other` and called **without** the suffix with a `count` (`t("levelBox.lockedSub", { count: LEVEL_UNLOCK_GAMES })`)
+- **Level names:** `LevelConfig.name` is an internal English name (also stored in the DB as `levelStats.name`) and is never displayed. Display `t(`levels.${slug}.name`)` / `.sub`, using `LevelConfig.slug` or `getLevelSlug(levelId)` (unknown ids → `"test"`). `useLevel().levelString` is already translated (`t` is in its `useMemo` deps, so it updates on language change)
+- **Notifications:** `useGameBoard` calls `t()` when it creates the message, so `useNotificationMessageStore` holds already-translated text (the 2 s message can't outlive a language change). Don't name local variables `t` in components/hooks that use `useTranslation` (the notification timeout in `useGameBoard` is `timeoutId` for that reason)
+- **`ConfirmationModal`** translates only its own fixed labels (`finished.*`: stat labels and record badges, emoji included in the text); `title` / `content` / button texts arrive as props already translated by the caller
+- **Accessibility labels** are full-sentence keys too: `cell.value` / `cell.given` / `cell.empty`, `pad.number` — tests assert the exact English labels, so a changed English string breaks them on purpose
+- **Class components** (`ErrorBoundary`) can't use hooks → `import i18n from "@/i18n"` and `i18n.t(...)`
+- Dev-only strings (Sentry test button, DesignPreview) stay in English
+
 ## Theming
 
 ### Color System (`context/ColorModeContext.tsx`)
@@ -496,7 +529,7 @@ type Board = CellProps[][]; // 9×9
 | 4     | Expert | 0.70       | 1     | 150              |
 | TEST  | Test   | 0.05       | 5     | 10               |
 
-**`getLevels(style)`** enriches config with color schemes and display subtitles.
+**`getLevels(style)`** enriches config with color schemes. Display names and subtitles come from the translations (`levels.<slug>.name` / `.sub`), never from `name`.
 
 ---
 
@@ -560,12 +593,12 @@ const { colors, styles } = useStyles(createStyles);
 ### useTimer (`hooks/useTimer.tsx`)
 
 ```typescript
-const { timer, setTimer, timerRunning, setTimerRunning, formatTimer, timerMultiply } = useTimer();
+const { timer, setTimer, timerRunning, setTimerRunning, formatTimer, timerMultiply } = useTimer(); // no setTimerMultiply
 ```
 
 - Counts seconds while `timerRunning = true`
-- `formatTimer()` → `"MM:SS"`
-- `timerMultiply` increments every 30 seconds (time penalty for scoring)
+- `formatTimer()` → `"MM:SS"` under 1 hour, `"HH:MM:SS"` from 1 hour up. `GameBoard`'s `timeLabel` uses `minWidth` (the level pill, `flex: 1`, shrinks to make room) and `fontVariant: ["tabular-nums"]` (no jiggle each second)
+- `timerMultiply` is derived, not state: `Math.floor(timer / 30)` (time penalty for scoring, +1 every 30 s). A resumed game only needs `setTimer(initialTimer)`. Don't turn it back into state updated by an effect (`react-hooks/set-state-in-effect` lint error)
 
 ### useLevel (`hooks/useLevel.tsx`)
 
@@ -700,7 +733,7 @@ Controlled expandable card with colored left bar.
 **Props:** `{ levelStats, levelColor, expanded, onPress }`
 
 - Collapsed: level name + max points + games
-- Expanded: 4 tiles (best time, max points, games, streak)
+- Expanded: 4 tiles (best time, max points, games, streak). Values are `numberOfLines={1} adjustsFontSizeToFit` (shrink instead of wrapping); labels are centered and may wrap to 2 lines (longer Spanish texts: "Puntos máximos")
 - Animated with Reanimated layout animations: root is an `AnimatedPressable` with `layout={LinearTransition}` (siblings slide), summary/details use `entering={FadeIn}` / `exiting={FadeOut}`, arrow rotates via a Reanimated 4 CSS transition (`transitionProperty: "transform"`). Respects the system Reduce Motion setting
 
 ### Root
@@ -718,7 +751,7 @@ Navigates to `/Game?level=N` with haptic feedback.
 | ---------------- | ------------------------------------------------------------- |
 | `colors.ts`      | COLORS, SHARED, BNW, ACCENT, SCHEMES                          |
 | `dimensions.ts`  | SW, SH, scale helpers, H_PAD=scale(16), GAME_H_PAD=scale(10) (game screen + board width), BOARD_WIDTH, CELL_SIZE, PAD_GAP=scale(4), PAD_SIZE |
-| `levels.ts`      | LEVEL_CONFIG (1–4 + TEST), getLevels(style), LevelConfig type, LEVEL_UNLOCK_GAMES (=3), isLevelLocked(levelId, scoresByLevels) |
+| `levels.ts`      | LEVEL_CONFIG (1–4 + TEST, each with a `slug`), getLevels(style) (adds color only — subtitles live in the translations), LevelConfig / LevelSlug types, getLevelSlug(levelId), LEVEL_UNLOCK_GAMES (=3), isLevelLocked(levelId, scoresByLevels) |
 | `scoring.ts`     | ROW/COL/GRID/CLUE/ERROR multiplier constants                  |
 | `shadows.ts`     | SHADOW — 5 boxShadow CSS string presets (standard→extralarge) |
 | `textVar.ts`     | textVar — ~22 font size presets (smallLight → titleBold)      |
@@ -737,8 +770,9 @@ Exports: `isValid`, `generatesBoard`, `checkGame`, `checkRow`, `checkCol`, `chec
 
 ### formatters.ts
 
-- `formatSeconds(seconds)` — `"MM:SS m"` under 1 hour, `"HH:MM hs"` under 1 day, `"DD ds\nHH:MM hs"` from 1 day up (used for total play time)
-- `formatDecimal` — `Intl.NumberFormat("en-US", { maximumFractionDigits: 2 })`
+- `formatSeconds(seconds)` — `"MM:SS m"` under 1 hour, `"HH:MM h"` under 1 day, `"DD d\nHH:MM h"` from 1 day up (used for total play time). Unit letters come from `units.*` (`m` / `h` / `d` in both languages — Spanish `m` is the owner's choice, it fits the Stats tiles). Build multi-line results from parts joined with `\n` — never break a line inside a template literal (the break and indentation become part of the text)
+- `formatNumber(value)` — `Intl.NumberFormat(i18n.language, { maximumFractionDigits: 2 })`: `12,345` (en) / `12.345` (es). Spanish CLDR doesn't group 4-digit numbers (`1200`), which is correct
+- Both read `i18n` directly (plain functions, no hooks); their callers use `useTranslation`, so they re-render and re-format on a language change
 
 ### migrateSettings.ts
 
@@ -851,13 +885,16 @@ Three workflows in `.eas/workflows/`, run on Expo's infrastructure (not GitHub A
 - `jest.config.js`: `jest-expo` preset; matches `**/__test__/**/*.test.ts(x)`
 - `moduleNameMapper` swaps `@/hooks/useStyles`, `@/context/ColorModeContext`, `expo-audio` and `react-native-reanimated` for files in `__mocks__/`, then maps `@/*` to the root
 - RNTL 14 API is async: always `await render(...)`, `await renderHook(...)`, `await fireEvent.press(...)`, `await act(...)` inside `async` tests (migrated with the official `rntl-v14-async-functions` codemod)
+- Every module mock in `__mocks__/` written as `module.exports = {...}` needs `__esModule: true` — otherwise Babel's `import * as X` / default-import interop hands the test a **copy** of the exports, and `jest.spyOn(X, "fn")` replaces the function on the copy while the app code keeps calling the original. `expo_localization.js` (mapped from `expo-localization`) returns an English device; override per test with `jest.spyOn(Localization, "getLocales")`
+- `jest.config.js` `setupFiles` loads `i18n/index.ts`, so components using `t()` render real English text in tests. If a test shows raw keys (`levels.easy.name`) instead of text, i18n wasn't initialized — usually the VS Code Jest extension's watch process was started before a `jest.config.js` change: run "Jest: Stop All Runners" → "Jest: Start All Runners" (or "Developer: Reload Window")
 - The Reanimated mock (`__mocks__/react-native-reanimated.js`) sets `__esModule: true` (otherwise `import Animated from …` gets the whole module and `Animated.View` is undefined); `useSharedValue` supports `.value`, `.get()` and `.set()`; `FadeIn` / `FadeOut` / `LinearTransition` are no-op chainable builders — add new layout animations there when a component uses them. `withTiming` / `withSequence` / `withDelay` are `jest.fn`s returning a plain value, so tests can assert an animation started (`jest.mocked(withDelay)` + `mockClear()`); `useReducedMotion` returns `false`
 - Runs in CI via `ci-fast.yaml` together with lint and typecheck
 
 **E2E (Maestro):** `npm run test:e2e`
 
 - Flows: `smoke.yaml` (launch → Easy game loads), `gameplay.yaml` (cell + clue), `settings.yaml` (sound toggle), `stats.yaml` (`clearState` → empty state)
-- Every flow taps "Let's play!" first to dismiss the onboarding modal
+- Every flow waits for "SUDOKU", then taps "Let's play!" with `optional: true` (the onboarding modal only shows while there are no finished games; `stats.yaml` uses `clearState: true`, so it always shows there)
+- Flows assert English text → run them on a simulator/device set to English
 - Run locally against a simulator/emulator; not part of `ci-fast.yaml`. Per-level stats states can't be covered with Maestro (they'd need full completed games)
 
 ### Dev-Only Screens
@@ -899,6 +936,7 @@ Migrations auto-run at app startup via `initializeDB()`.
 6. Never use RN's `<Text>` directly — always use `<AppText>` from `components/shared/AppText.tsx` to prevent device font size accessibility settings from scaling app text (React 19 broke the `Text.defaultProps` global approach)
 7. Reanimated shared values: use `.get()` / `.set()` outside worklets, not `.value =` — `eslint-plugin-react-hooks` 7 (React Compiler rules, via `eslint-config-expo`) flags `.value` assignments as `react-hooks/immutability`
 8. Only import types from the root `react-native` package (RN 0.88 strict TypeScript API). `StyleSheet.NamedStyles` no longer exists — the project defines its own `NamedStyles<T>` in `constants/types.ts` (used by `useStyles`). Use `StyleSheet.absoluteFill`, not the removed `absoluteFillObject`
+9. No hardcoded user-facing text (including accessibility labels/hints, modal texts, notifications): add the key to `i18n/locales/en.ts` + `es.ts` and use `t()`
 
 ### Native platform notes
 

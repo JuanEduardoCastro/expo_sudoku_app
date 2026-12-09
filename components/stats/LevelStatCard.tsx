@@ -1,9 +1,11 @@
 import { moderateScale, scale, verticalScale } from "@/constants/dimensions";
+import { getLevelSlug } from "@/constants/levels";
 import { textVar } from "@/constants/textVar";
 import { TColors } from "@/constants/types";
 import useStyles from "@/hooks/useStyles";
-import { formatDecimal, formatSeconds } from "@/utils/formatters";
+import { formatNumber, formatSeconds } from "@/utils/formatters";
 import React from "react";
+import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, View } from "react-native";
 import Animated, { FadeIn, FadeOut, LinearTransition } from "react-native-reanimated";
 import AppText from "../shared/AppText";
@@ -26,6 +28,7 @@ const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
 const LevelStatCard = ({ levelStats, levelColor, expanded, onPress }: LevelStatsProps) => {
   const { styles } = useStyles(createStyles);
+  const { t } = useTranslation();
 
   const notStarted = levelStats.totalGames === 0 || levelStats.totalGames === undefined;
 
@@ -46,7 +49,9 @@ const LevelStatCard = ({ levelStats, levelColor, expanded, onPress }: LevelStats
               gap: 6,
             }}
           >
-            <AppText style={styles.levelStatName}>{levelStats.name}</AppText>
+            <AppText style={styles.levelStatName}>
+              {t(`levels.${getLevelSlug(levelStats.level ?? 0)}.name`)}
+            </AppText>
             {!expanded && (
               <Animated.View
                 style={styles.levelStatData}
@@ -54,14 +59,16 @@ const LevelStatCard = ({ levelStats, levelColor, expanded, onPress }: LevelStats
                 exiting={FadeOut.duration(120)}
               >
                 {notStarted ? (
-                  <AppText style={styles.levelStatMeta}>Not started yet</AppText>
+                  <AppText style={styles.levelStatMeta}>{t("stats.notStarted")}</AppText>
                 ) : (
                   <>
                     <AppText style={styles.levelStatMeta}>
-                      Best {formatDecimal.format(levelStats.maxPoints!)}
+                      {t("stats.best", { points: formatNumber(levelStats.maxPoints ?? 0) })}
                     </AppText>
                     <AppText style={styles.levelStatMeta}>-</AppText>
-                    <AppText style={styles.levelStatMeta}>{levelStats.totalGames} games</AppText>
+                    <AppText style={styles.levelStatMeta}>
+                      {t("stats.gameCount", { count: levelStats.totalGames ?? 0 })}
+                    </AppText>
                   </>
                 )}
               </Animated.View>
@@ -87,30 +94,28 @@ const LevelStatCard = ({ levelStats, levelColor, expanded, onPress }: LevelStats
           >
             <View style={styles.expandBody}>
               {notStarted ? (
-                <AppText style={styles.levelStatMeta}>
-                  Play a game to see stats for this level.
-                </AppText>
+                <AppText style={styles.levelStatMeta}>{t("stats.playToSee")}</AppText>
               ) : (
                 <View style={styles.expandGrid}>
                   <View style={styles.expandTile}>
                     <AppText style={styles.expandTileValue}>
                       {levelStats.bestTime ? formatSeconds(levelStats.bestTime) : "--"}
                     </AppText>
-                    <AppText style={styles.expandTileLabel}>Best time</AppText>
+                    <AppText style={styles.expandTileLabel}>{t("stats.bestTime")}</AppText>
                   </View>
                   <View style={styles.expandTile}>
                     <AppText style={styles.expandTileValue}>
-                      {formatDecimal.format(levelStats.maxPoints!)}
+                      {formatNumber(levelStats.maxPoints ?? 0)}
                     </AppText>
-                    <AppText style={styles.expandTileLabel}>Max points</AppText>
+                    <AppText style={styles.expandTileLabel}>{t("stats.maxPoints")}</AppText>
                   </View>
                   <View style={styles.expandTile}>
                     <AppText style={styles.expandTileValue}>{levelStats.totalGames}</AppText>
-                    <AppText style={styles.expandTileLabel}>Games</AppText>
+                    <AppText style={styles.expandTileLabel}>{t("stats.games")}</AppText>
                   </View>
                   <View style={styles.expandTile}>
                     <AppText style={styles.expandTileValue}>{levelStats.streak}</AppText>
-                    <AppText style={styles.expandTileLabel}>Streak</AppText>
+                    <AppText style={styles.expandTileLabel}>{t("stats.streak")}</AppText>
                   </View>
                 </View>
               )}
@@ -197,6 +202,7 @@ const createStyles = (colors: TColors) =>
       borderWidth: 1,
       borderColor: colors.border,
       gap: 4,
+      paddingHorizontal: scale(4),
     },
     expandTileValue: {
       textAlign: "center",
@@ -207,5 +213,6 @@ const createStyles = (colors: TColors) =>
       ...textVar.smallLight,
       letterSpacing: 0.5,
       color: colors.textMuted,
+      textAlign: "center",
     },
   });

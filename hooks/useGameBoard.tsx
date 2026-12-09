@@ -17,6 +17,7 @@ import {
 import { checkCol, checkGame, checkGrid, checkRow, pickStartingNumber } from "@/utils/gameLogic";
 import { useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { AppState, BackHandler } from "react-native";
 import useHaptic from "./useHaptic";
 import useLevel from "./useLevel";
@@ -30,6 +31,7 @@ const useGameBoard = ({
   initialTimer,
   initialClues,
 }: GameBoardProps) => {
+  const { t } = useTranslation();
   const { onClickHapticHeavy, onGameCompleteHaptic, onErrorHaptic } = useHaptic();
   const { playSound } = useLoadSound();
   // const isMounted = useRef(false);
@@ -52,15 +54,7 @@ const useGameBoard = ({
     setSavedGameLevel,
   } = useBoardStore();
 
-  const {
-    timer,
-    setTimer,
-    timerRunning,
-    setTimerRunning,
-    formatTimer,
-    timerMultiply,
-    setTimerMultiply,
-  } = useTimer();
+  const { timer, setTimer, timerRunning, setTimerRunning, formatTimer, timerMultiply } = useTimer();
   const { levelString, clueCount, scoreMultiply } = useLevel(level);
 
   const [remainingClues, setRemainingClues] = useState(initialClues ?? clueCount);
@@ -75,8 +69,6 @@ const useGameBoard = ({
 
   const [selectedCell, setSelectedCell] = useState<CellProps | null>(null);
   const [highlightedCells, setHighlightedCells] = useState<Set<string>>(new Set());
-  const [rotatedCells, setRotatedCells] = useState<Set<string>>(new Set());
-  const [rotate, setRotate] = useState<boolean>(false);
   const [spin, setSpin] = useState<{ cells: Set<string>; key: number } | null>(null);
 
   const [clueCell, setClueCell] = useState<number | null>(null);
@@ -119,7 +111,6 @@ const useGameBoard = ({
   useEffect(() => {
     if (initialTimer && initialTimer > 0) {
       setTimer(initialTimer);
-      setTimerMultiply(Math.floor(initialTimer / 30));
     }
   }, []);
 
@@ -140,8 +131,8 @@ const useGameBoard = ({
 
   useEffect(() => {
     if (!notification.message) return;
-    const t = setTimeout(() => resetNotification(), 2000);
-    return () => clearTimeout(t);
+    const timeoutId = setTimeout(() => resetNotification(), 2000);
+    return () => clearTimeout(timeoutId);
   }, [notification.message]);
 
   useEffect(() => {
@@ -360,7 +351,7 @@ const useGameBoard = ({
     setActiveNumber(number);
     if (!selectedCell) {
       setNotification({
-        message: "Select an empty cell first",
+        message: t("game.selectEmptyCell"),
         type: "warning",
       });
       playSound();
@@ -370,7 +361,7 @@ const useGameBoard = ({
       if (!selectedCell.editable) {
         setSelectedCell(null);
         setHighlightedCells(new Set());
-        setNotification({ message: "Select an empty cell first", type: "warning" });
+        setNotification({ message: t("game.selectEmptyCell"), type: "warning" });
         playSound();
         onClickHapticHeavy();
         return;
@@ -421,7 +412,7 @@ const useGameBoard = ({
         setHighlightedCells(new Set());
         setActiveNumber(null);
         setNotification({
-          message: "Invalid number",
+          message: t("game.invalidNumber"),
           type: "warning",
         });
       }
@@ -452,7 +443,7 @@ const useGameBoard = ({
       }, 5000);
     } else {
       setNotification({
-        message: "Select an empty cell first",
+        message: t("game.selectEmptyCell"),
         type: "warning",
       });
     }
