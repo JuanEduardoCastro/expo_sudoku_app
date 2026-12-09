@@ -442,6 +442,9 @@ English + Spanish with i18next. Stage 3 in progress (2026-12): Settings is trans
 - **Per-app language:** `expo-localization` plugin `supportedLocales` writes `CFBundleLocalizations` (iOS) and `locales_config.xml` (Android) → the OS language picker for the app; `ios.infoPlist.CFBundleAllowMixedLocalizations: true` (JS translations without `.lproj` folders)
 - **Typed keys:** `i18n/i18next.d.ts` maps resources to `typeof en` → `t("wrong.key")` is a compile error; `es.ts` is typed `typeof en` → a missing Spanish key is a compile error
 - **Usage:** `const { t } = useTranslation(); t("settings.title")`. For on/off states use one full-sentence key per state (`t(on ? "settings.soundOn" : "settings.soundOff")`) — never concatenate fragments (Spanish word order and gender differ)
+- **Interpolation & plurals:** `t("levelBox.continueSub", { level })` fills `{{level}}`; plural keys are written `key_one` / `key_other` and called **without** the suffix with a `count` (`t("levelBox.lockedSub", { count: LEVEL_UNLOCK_GAMES })`)
+- **Level names:** `LevelConfig.name` is an internal English name (also stored in the DB as `levelStats.name`) and is never displayed. Display `t(`levels.${slug}.name`)` / `.sub`, using `LevelConfig.slug` or `getLevelSlug(levelId)` (unknown ids → `"test"`). `useLevel().levelString` is already translated (`t` is in its `useMemo` deps, so it updates on language change)
+- **Class components** (`ErrorBoundary`) can't use hooks → `import i18n from "@/i18n"` and `i18n.t(...)`
 - Dev-only strings (Sentry test button, DesignPreview) stay in English
 
 ## Theming
@@ -519,7 +522,7 @@ type Board = CellProps[][]; // 9×9
 | 4     | Expert | 0.70       | 1     | 150              |
 | TEST  | Test   | 0.05       | 5     | 10               |
 
-**`getLevels(style)`** enriches config with color schemes and display subtitles.
+**`getLevels(style)`** enriches config with color schemes. Display names and subtitles come from the translations (`levels.<slug>.name` / `.sub`), never from `name`.
 
 ---
 
@@ -741,7 +744,7 @@ Navigates to `/Game?level=N` with haptic feedback.
 | ---------------- | ------------------------------------------------------------- |
 | `colors.ts`      | COLORS, SHARED, BNW, ACCENT, SCHEMES                          |
 | `dimensions.ts`  | SW, SH, scale helpers, H_PAD=scale(16), GAME_H_PAD=scale(10) (game screen + board width), BOARD_WIDTH, CELL_SIZE, PAD_GAP=scale(4), PAD_SIZE |
-| `levels.ts`      | LEVEL_CONFIG (1–4 + TEST), getLevels(style), LevelConfig type, LEVEL_UNLOCK_GAMES (=3), isLevelLocked(levelId, scoresByLevels) |
+| `levels.ts`      | LEVEL_CONFIG (1–4 + TEST, each with a `slug`), getLevels(style) (adds color only — subtitles live in the translations), LevelConfig / LevelSlug types, getLevelSlug(levelId), LEVEL_UNLOCK_GAMES (=3), isLevelLocked(levelId, scoresByLevels) |
 | `scoring.ts`     | ROW/COL/GRID/CLUE/ERROR multiplier constants                  |
 | `shadows.ts`     | SHADOW — 5 boxShadow CSS string presets (standard→extralarge) |
 | `textVar.ts`     | textVar — ~22 font size presets (smallLight → titleBold)      |
@@ -875,7 +878,7 @@ Three workflows in `.eas/workflows/`, run on Expo's infrastructure (not GitHub A
 - `moduleNameMapper` swaps `@/hooks/useStyles`, `@/context/ColorModeContext`, `expo-audio` and `react-native-reanimated` for files in `__mocks__/`, then maps `@/*` to the root
 - RNTL 14 API is async: always `await render(...)`, `await renderHook(...)`, `await fireEvent.press(...)`, `await act(...)` inside `async` tests (migrated with the official `rntl-v14-async-functions` codemod)
 - Every module mock in `__mocks__/` written as `module.exports = {...}` needs `__esModule: true` — otherwise Babel's `import * as X` / default-import interop hands the test a **copy** of the exports, and `jest.spyOn(X, "fn")` replaces the function on the copy while the app code keeps calling the original. `expo_localization.js` (mapped from `expo-localization`) returns an English device; override per test with `jest.spyOn(Localization, "getLocales")`
-- `jest.config.js` `setupFiles` loads `i18n/index.ts`, so components using `t()` render real English text in tests
+- `jest.config.js` `setupFiles` loads `i18n/index.ts`, so components using `t()` render real English text in tests. If a test shows raw keys (`levels.easy.name`) instead of text, i18n wasn't initialized — usually the VS Code Jest extension's watch process was started before a `jest.config.js` change: run "Jest: Stop All Runners" → "Jest: Start All Runners" (or "Developer: Reload Window")
 - The Reanimated mock (`__mocks__/react-native-reanimated.js`) sets `__esModule: true` (otherwise `import Animated from …` gets the whole module and `Animated.View` is undefined); `useSharedValue` supports `.value`, `.get()` and `.set()`; `FadeIn` / `FadeOut` / `LinearTransition` are no-op chainable builders — add new layout animations there when a component uses them. `withTiming` / `withSequence` / `withDelay` are `jest.fn`s returning a plain value, so tests can assert an animation started (`jest.mocked(withDelay)` + `mockClear()`); `useReducedMotion` returns `false`
 - Runs in CI via `ci-fast.yaml` together with lint and typecheck
 

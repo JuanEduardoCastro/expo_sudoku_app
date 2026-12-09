@@ -12,6 +12,7 @@ const en = {
   common: {
     loading: "Loading...",
     goBack: "Go back",
+    gotIt: "Got it!",
   },
   errorBoundary: {
     title: "Something went wrong.",
@@ -45,6 +46,28 @@ const en = {
       "• On Easy and Medium levels, selecting an empty cell highlights its row, column and 3x3 grid.",
     pad: "• Tap a number from the number pad at the bottom to place it in the selected cell.",
     clue: '• If you get stuck, use the "Clue" button for a hint!',
+  },
+  home: {
+    tagline: "Think. Scan. Place.",
+    chooseLevel: "Choose your level:",
+    stats: "Stats",
+    instructions: "Instructions",
+    settings: "Settings",
+    abandonTitle: "Abandon saved game?",
+    abandonContent: "Your {{level}} game in progress will be deleted.",
+    abandonStreak: "You will also lose your current streak of {{streak}} on {{level}}.",
+    keepPlaying: "Keep playing",
+    newGame: "New game!",
+    welcomeTitle: "Welcome to SUDOKU",
+    welcomeContent: "Fill the 9×9 grid so every row, column, and box contains the numbers 1–9.",
+    showMeHow: "Show me how!",
+    letsPlay: "Let's play!",
+    lockedTitle: "{{level}} level is locked!",
+    lockedContent_one:
+      "You need to complete {{count}} game in {{previous}} level to unlock {{level}} level.",
+    lockedContent_other:
+      "You need to complete {{count}} games in {{previous}} level to unlock {{level}} level.",
+    lockedProgress: "Progress: {{done}}/{{total}}",
   },
 };
 

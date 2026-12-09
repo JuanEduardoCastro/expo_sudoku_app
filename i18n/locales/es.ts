@@ -14,6 +14,7 @@ const es: typeof en = {
   common: {
     loading: "Cargando...",
     goBack: "Volver",
+    gotIt: "¡Entendido!",
   },
   errorBoundary: {
     title: "Algo salió mal.",
@@ -41,12 +42,35 @@ const es: typeof en = {
     continueSub: "Nivel {{level}}",
   },
   instructions: {
-    title: "Cómo jugar al Sudoku",
+    title: "Cómo jugar",
     goal: "• El objetivo es completar una cuadrícula de 9x9 con dígitos, de modo que cada columna, cada fila y cada uno de los nueve cuadros de 3x3 contengan todos los dígitos del 1 al 9.",
     highlight:
       "• En los niveles Fácil y Medio, al seleccionar una celda vacía se resaltan su fila, su columna y su cuadro de 3x3.",
     pad: "• Toca un número del teclado inferior para colocarlo en la celda seleccionada.",
     clue: '• Si te atascas, ¡usa el botón "Pistas" para recibir ayuda!',
+  },
+  home: {
+    tagline: "Piensa. Observa. Coloca.",
+    chooseLevel: "Elige tu nivel:",
+    stats: "Estadísticas",
+    instructions: "Instrucciones",
+    settings: "Ajustes",
+    abandonTitle: "¿Abandonar la partida guardada?",
+    abandonContent: "Tu partida en curso del nivel {{level}} se borrará.",
+    abandonStreak: "También perderás tu racha actual de {{streak}} en el nivel {{level}}.",
+    keepPlaying: "Seguir jugando",
+    newGame: "¡Nueva partida!",
+    welcomeTitle: "¡Te damos la bienvenida a SUDOKU!",
+    welcomeContent:
+      "Completa la cuadrícula de 9×9 para que cada fila, columna y cuadro contenga los números del 1 al 9.",
+    showMeHow: "¡Muéstrame cómo!",
+    letsPlay: "¡A jugar!",
+    lockedTitle: "¡El nivel {{level}} está bloqueado!",
+    lockedContent_one:
+      "Necesitas completar {{count}} partida en el nivel {{previous}} para desbloquear el nivel {{level}}.",
+    lockedContent_other:
+      "Necesitas completar {{count}} partidas en el nivel {{previous}} para desbloquear el nivel {{level}}.",
+    lockedProgress: "Progreso: {{done}}/{{total}}",
   },
 };
 

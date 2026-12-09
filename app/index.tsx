@@ -2,9 +2,8 @@ import LevelBox from "@/components/levels/LevelBox";
 import AppText from "@/components/shared/AppText";
 import ButtonNav from "@/components/shared/ButtonNav";
 import ConfirmationModal from "@/components/shared/ConfirmationModal";
-import { SCHEMES } from "@/constants/colors";
 import { H_PAD, moderateScale, verticalScale } from "@/constants/dimensions";
-import { getLevels, LEVEL_UNLOCK_GAMES } from "@/constants/levels";
+import { getLevelSlug, LEVEL_UNLOCK_GAMES } from "@/constants/levels";
 import { textVar } from "@/constants/textVar";
 import { TColors } from "@/constants/types";
 import useStyles from "@/hooks/useStyles";
@@ -12,10 +11,13 @@ import { savedGamesService, settingsService } from "@/store/dbServices";
 import { useBoardStore, useGameScoresStore } from "@/store/store_zustand";
 import { useRouter } from "expo-router";
 import React, { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 
 const Index = () => {
   const { styles } = useStyles(createStyles);
+  const { t } = useTranslation();
+  const levelName = (levelId: number) => t(`levels.${getLevelSlug(levelId)}.name`);
   const { hasSavedGame, savedGameLevel, setHasSavedGame, setSavedGameLevel } = useBoardStore();
   const { scoresByLevels } = useGameScoresStore();
 
@@ -26,22 +28,20 @@ const Index = () => {
   const [lockedLevel, setLockedLevel] = useState<number | null>(null);
 
   const router = useRouter();
-  const levels = getLevels(SCHEMES);
 
-  const savedLevelName: string =
-    levels.find((level) => level.id === savedGameLevel)?.name ?? "current";
+  const savedLevelName: string = levelName(savedGameLevel ?? 0);
   const savedLevelStreak: number =
     scoresByLevels.find((score) => score.level === savedGameLevel)?.streak ?? 0;
-  const lockedLevelName = levels.find((level) => level.id === lockedLevel)?.name ?? "";
-  const previousLevelName =
-    levels.find((level) => level.id === (lockedLevel ?? 0) - 1)?.name ?? "the previous level";
+  const lockedLevelName = levelName(lockedLevel ?? 0);
+  const previousLevelName = levelName((lockedLevel ?? 0) - 1);
   const previousLevelGames =
     scoresByLevels.find((score) => score.level === (lockedLevel ?? 0) - 1)?.totalGames ?? 0;
 
   useEffect(() => {
     const checkOnboarding = async () => {
       const hasSeenOnboarding = await settingsService.get("hasSeenOnboarding");
-      if (hasSeenOnboarding !== "true") {
+      const gamesPlayed = useGameScoresStore.getState().globalScores.totalGames;
+      if (hasSeenOnboarding !== "true" && gamesPlayed === 0) {
         setOnboardingModal(true);
       }
     };
@@ -86,10 +86,10 @@ const Index = () => {
     <View style={styles.container}>
       <View style={styles.titleBox}>
         <AppText style={styles.titleText}>SUDOKU</AppText>
-        <AppText style={styles.titleSubtex}>Think. Scan. Place.</AppText>
+        <AppText style={styles.titleSubtex}>{t("home.tagline")}</AppText>
       </View>
       <View style={{ height: verticalScale(36) }} />
-      <AppText style={styles.sectionLabel}>Choose your level:</AppText>
+      <AppText style={styles.sectionLabel}>{t("home.chooseLevel")}</AppText>
       <View style={{ height: verticalScale(12) }} />
       <LevelBox
         hasSavedGame={hasSavedGame}
@@ -101,38 +101,42 @@ const Index = () => {
       <View style={{ height: verticalScale(42) }} />
 
       <View style={styles.buttonBox}>
-        <ButtonNav title="Stats" onPress={() => router.push("/Stats")} />
-        <ButtonNav title="Instructions" onPress={() => router.push("/Instructions")} />
-        <ButtonNav title="Settings" onPress={() => router.push("/Settings")} />
+        <ButtonNav title={t("home.stats")} onPress={() => router.push("/Stats")} />
+        <ButtonNav title={t("home.instructions")} onPress={() => router.push("/Instructions")} />
+        <ButtonNav title={t("home.settings")} onPress={() => router.push("/Settings")} />
       </View>
       <ConfirmationModal
         visible={warningModal}
-        title={"Abandon saved game?"}
+        title={t("home.abandonTitle")}
         icon={"⚠️"}
-        content={`Your ${savedLevelName} game in progress will be deleted.`}
-        content2={`You will also lose your current streak of ${savedLevelStreak} on ${savedLevelName}.`}
-        cancelText={"Keep playing"}
+        content={t("home.abandonContent", { level: savedLevelName })}
+        content2={t("home.abandonStreak", { streak: savedLevelStreak, level: savedLevelName })}
+        cancelText={t("home.keepPlaying")}
         cancelOnPress={handleCancelWarning}
-        acceptText={"New game!"}
+        acceptText={t("home.newGame")}
         acceptOnPress={handleConfirmNewGame}
       />
       <ConfirmationModal
         visible={onboardingModal}
-        title="Welcome to SUDOKU"
+        title={t("home.welcomeTitle")}
         icon="😁"
-        content="Fill the 9×9 grid so every row, column, and box contains the numbers 1–9."
-        acceptText={"Show me how!"}
+        content={t("home.welcomeContent")}
+        acceptText={t("home.showMeHow")}
         acceptOnPress={handleAcceptOnboarding}
-        cancelText={"Let's play!"}
+        cancelText={t("home.letsPlay")}
         cancelOnPress={handleCancelOnboarding}
       />
       <ConfirmationModal
         visible={lockedModal}
-        title={`${lockedLevelName} level is locked!`}
+        title={t("home.lockedTitle", { level: lockedLevelName })}
         icon={"🔒"}
-        content={`You need to complete ${LEVEL_UNLOCK_GAMES} games in ${previousLevelName} level to unlock ${lockedLevelName} level.`}
-        content2={`Progress: ${previousLevelGames}/${LEVEL_UNLOCK_GAMES}`}
-        acceptText={"Got it!"}
+        content={t("home.lockedContent", {
+          count: LEVEL_UNLOCK_GAMES,
+          previous: previousLevelName,
+          level: lockedLevelName,
+        })}
+        content2={t("home.lockedProgress", { done: previousLevelGames, total: LEVEL_UNLOCK_GAMES })}
+        acceptText={t("common.gotIt")}
         acceptOnPress={() => setLockedModal(false)}
       />
     </View>

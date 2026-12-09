@@ -66,4 +66,16 @@ describe("plurals", () => {
     expect(i18n.t("levelBox.lockedSub", { count: 1 })).toBe("🔒 Complete 1 game to unlock");
     expect(i18n.t("levelBox.lockedSub", { count: 3 })).toBe("🔒 Complete 3 games to unlock");
   });
+
+  it("fills several values in one text", async () => {
+    const values = { count: 3, previous: "Medium", level: "Hard" };
+    expect(i18n.t("home.lockedContent", values)).toBe(
+      "You need to complete 3 games in Medium level to unlock Hard level.",
+    );
+
+    await i18n.changeLanguage("es");
+    expect(i18n.t("home.lockedContent", { ...values, previous: "Medio", level: "Difícil" })).toBe(
+      "Necesitas completar 3 partidas en el nivel Medio para desbloquear el nivel Difícil.",
+    );
+  });
 });

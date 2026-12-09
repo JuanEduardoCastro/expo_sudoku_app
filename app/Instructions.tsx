@@ -19,7 +19,7 @@ const Instructions = () => {
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
         <ButtonBack onPress={() => router.back()} />
-        <AppText style={styles.pageTitle}>{t("instructions.title")}</AppText>{" "}
+        <AppText style={styles.pageTitle}>{t("instructions.title")}</AppText>
       </View>
 
       <View style={{ height: verticalScale(42) }} />
@@ -34,19 +34,6 @@ const Instructions = () => {
           <AppText style={styles.ruleText}>{t("instructions.highlight")}</AppText>
           <AppText style={styles.ruleText}>{t("instructions.pad")}</AppText>
           <AppText style={styles.ruleText}>{t("instructions.clue")}</AppText>
-
-          <AppText style={styles.ruleText}>
-            {`• The goal is to fill a 9x9 grid with digits so that each column, each row, and each of the nine 3x3 subgrids that compose the grid contain all of the digits from 1 to 9.`}
-          </AppText>
-          <AppText style={styles.ruleText}>
-            {`• On Easy and Medium levels, selecting an empty cell highlights its row, column and 3x3 grid.`}
-          </AppText>
-          <AppText style={styles.ruleText}>
-            {`• Tap a number from the number pad at the bottom to place it in the selected cell.`}
-          </AppText>
-          <AppText
-            style={styles.ruleText}
-          >{`• If you get stuck, use the "Clue" button for a hint!`}</AppText>
         </View>
       </ScrollView>
     </SafeAreaView>
