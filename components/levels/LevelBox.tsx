@@ -1,6 +1,6 @@
 import { SCHEMES } from "@/constants/colors";
 import { scale } from "@/constants/dimensions";
-import { getLevels, isLevelLocked, LEVEL_UNLOCK_GAMES } from "@/constants/levels";
+import { getLevels, getLevelSlug, isLevelLocked, LEVEL_UNLOCK_GAMES } from "@/constants/levels";
 import { SHADOW } from "@/constants/shadows";
 import { TColors } from "@/constants/types";
 import { useColorMode } from "@/context/ColorModeContext";
@@ -9,6 +9,7 @@ import useStyles from "@/hooks/useStyles";
 import { useGameScoresStore } from "@/store/store_zustand";
 import { useRouter } from "expo-router";
 import React from "react";
+import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, View } from "react-native";
 import AppText from "../shared/AppText";
 
@@ -26,11 +27,14 @@ const LevelBox = ({
   onLockedPress,
 }: LevelBoxProps) => {
   const { colors, styles } = useStyles(createStyles);
+  const { t } = useTranslation();
   const { onClickHapticHeavy } = useHaptic();
   const { colorMode } = useColorMode();
   const router = useRouter();
   const { scoresByLevels } = useGameScoresStore();
   const levels = getLevels(SCHEMES);
+
+  const savedLevelName = savedGameLevel ? t(`levels.${getLevelSlug(savedGameLevel)}.name`) : "";
 
   const handleClick = (level: number) => {
     if (isLevelLocked(level, scoresByLevels)) {
@@ -52,16 +56,19 @@ const LevelBox = ({
     <View style={styles.levelBox}>
       {Object.values(levels).map((level) => {
         const locked = isLevelLocked(level.id, scoresByLevels);
+        const levelName = t(`levels.${level.slug}.name`);
 
         return (
           <Pressable
-            accessibilityLabel={`${level.name} difficulty${locked ? ", locked" : ""}`}
+            accessibilityLabel={t(locked ? "levelBox.a11yLabelLocked" : "levelBox.a11yLabel", {
+              level: levelName,
+            })}
             accessibilityHint={
               locked
-                ? `Complete ${LEVEL_UNLOCK_GAMES} games in the previous level to unlock`
+                ? t("levelBox.hintLocked", { count: LEVEL_UNLOCK_GAMES })
                 : hasSavedGame
-                  ? "A game is already saved"
-                  : "Start a new game"
+                  ? t("levelBox.hintSaved")
+                  : t("levelBox.hintNew")
             }
             accessibilityRole="button"
             key={level.id}
@@ -74,9 +81,11 @@ const LevelBox = ({
           >
             <View style={[styles.levelDot, { backgroundColor: level.color }]} />
             <View style={{ flex: 1, gap: 2 }}>
-              <AppText style={styles.levelText}>{level.name}</AppText>
+              <AppText style={styles.levelText}>{levelName}</AppText>
               <AppText style={styles.levelTextSub}>
-                {locked ? `🔒 Complete ${LEVEL_UNLOCK_GAMES} games to unlock` : level.sub}
+                {locked
+                  ? t("levelBox.lockedSub", { count: LEVEL_UNLOCK_GAMES })
+                  : t(`levels.${level.slug}.sub`)}
               </AppText>
             </View>
             <View style={styles.levelArrow}>
@@ -94,7 +103,7 @@ const LevelBox = ({
       })}
       {hasSavedGame && (
         <Pressable
-          accessibilityLabel={`Resume ${savedGameLevel ? levels[savedGameLevel - 1]?.name : ""} game`}
+          accessibilityLabel={t("levelBox.resumeA11y", { level: savedLevelName })}
           accessibilityRole="button"
           onPress={() =>
             router.push({ pathname: "/Game", params: { level: savedGameLevel, resume: "true" } })
@@ -103,9 +112,9 @@ const LevelBox = ({
         >
           <View style={[styles.levelDot, { backgroundColor: "transparent" }]} />
           <View style={{ flex: 1, gap: 2 }}>
-            <AppText style={styles.levelText}>Continue playing!</AppText>
+            <AppText style={styles.levelText}>{t("levelBox.continueTitle")}</AppText>
             <AppText style={styles.levelTextSub}>
-              {savedGameLevel ? levels[savedGameLevel - 1]?.name + " level" : ""}
+              {savedGameLevel ? t("levelBox.continueSub", { level: savedLevelName }) : ""}
             </AppText>
           </View>
           <View style={styles.levelArrow}>

@@ -60,3 +60,10 @@ describe("language persistence", () => {
     expect(i18n.language).toBe("en");
   });
 });
+
+describe("plurals", () => {
+  it("uses singular for 1 and plural for more", () => {
+    expect(i18n.t("levelBox.lockedSub", { count: 1 })).toBe("🔒 Complete 1 game to unlock");
+    expect(i18n.t("levelBox.lockedSub", { count: 3 })).toBe("🔒 Complete 3 games to unlock");
+  });
+});

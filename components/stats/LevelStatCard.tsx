@@ -1,9 +1,11 @@
 import { moderateScale, scale, verticalScale } from "@/constants/dimensions";
+import { getLevelSlug } from "@/constants/levels";
 import { textVar } from "@/constants/textVar";
 import { TColors } from "@/constants/types";
 import useStyles from "@/hooks/useStyles";
 import { formatDecimal, formatSeconds } from "@/utils/formatters";
 import React from "react";
+import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, View } from "react-native";
 import Animated, { FadeIn, FadeOut, LinearTransition } from "react-native-reanimated";
 import AppText from "../shared/AppText";
@@ -26,6 +28,7 @@ const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
 const LevelStatCard = ({ levelStats, levelColor, expanded, onPress }: LevelStatsProps) => {
   const { styles } = useStyles(createStyles);
+  const { t } = useTranslation();
 
   const notStarted = levelStats.totalGames === 0 || levelStats.totalGames === undefined;
 
@@ -46,7 +49,9 @@ const LevelStatCard = ({ levelStats, levelColor, expanded, onPress }: LevelStats
               gap: 6,
             }}
           >
-            <AppText style={styles.levelStatName}>{levelStats.name}</AppText>
+            <AppText style={styles.levelStatName}>
+              {t(`levels.${getLevelSlug(levelStats.level ?? 0)}.name`)}
+            </AppText>
             {!expanded && (
               <Animated.View
                 style={styles.levelStatData}

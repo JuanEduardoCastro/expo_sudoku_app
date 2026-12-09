@@ -6,18 +6,20 @@ import { TColors } from "@/constants/types";
 import useStyles from "@/hooks/useStyles";
 import { useRouter } from "expo-router";
 import React from "react";
+import { useTranslation } from "react-i18next";
 import { Platform, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 const Instructions = () => {
   const { styles } = useStyles(createStyles);
+  const { t } = useTranslation();
   const router = useRouter();
 
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
         <ButtonBack onPress={() => router.back()} />
-        <AppText style={styles.pageTitle}>How to Play Sudoku</AppText>
+        <AppText style={styles.pageTitle}>{t("instructions.title")}</AppText>{" "}
       </View>
 
       <View style={{ height: verticalScale(42) }} />
@@ -28,6 +30,11 @@ const Instructions = () => {
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.content}>
+          <AppText style={styles.ruleText}>{t("instructions.goal")}</AppText>
+          <AppText style={styles.ruleText}>{t("instructions.highlight")}</AppText>
+          <AppText style={styles.ruleText}>{t("instructions.pad")}</AppText>
+          <AppText style={styles.ruleText}>{t("instructions.clue")}</AppText>
+
           <AppText style={styles.ruleText}>
             {`• The goal is to fill a 9x9 grid with digits so that each column, each row, and each of the nine 3x3 subgrids that compose the grid contain all of the digits from 1 to 9.`}
           </AppText>
