@@ -233,6 +233,7 @@ describe("useGameBoard — bonuses and completion", () => {
       expect.objectContaining({ level: 1, errorCount: 0 }),
     );
     expect(result.current.spin?.cells.size).toBe(81);
+    expect(result.current.spin?.cells.has("8,8")).toBe(true);
     expect(result.current.gameCompleteModal).toBe(false);
 
     await act(async () => jest.advanceTimersByTime(950));
