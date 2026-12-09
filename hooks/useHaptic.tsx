@@ -39,6 +39,12 @@ const useHaptic = () => {
     }
   }, [vibEnabled]);
 
+  const onErrorHaptic = useCallback(() => {
+    if (vibEnabled) {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+    }
+  }, [vibEnabled]);
+
   const setVibEnabledAndPersist = useCallback(
     async (value: boolean | ((prevState: boolean) => boolean)) => {
       const newValue = value instanceof Function ? value(vibEnabled) : value;
@@ -52,6 +58,7 @@ const useHaptic = () => {
     onClickHapticHeavy,
     onClickHapticMedium,
     onGameCompleteHaptic,
+    onErrorHaptic,
     vibEnabled,
     setVibEnabled: setVibEnabledAndPersist,
   };

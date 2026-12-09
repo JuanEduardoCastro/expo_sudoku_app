@@ -2,7 +2,10 @@ import { Board } from "@/app/Game";
 import { SCHEMES } from "@/constants/colors";
 import {
   BOARD_WIDTH,
+  CELL_SIZE,
   GAME_H_PAD,
+  PAD_GAP,
+  PAD_SIZE,
   moderateScale,
   scale,
   verticalScale,
@@ -15,10 +18,12 @@ import { useColorMode } from "@/context/ColorModeContext";
 import useGameBoard from "@/hooks/useGameBoard";
 import useStyles from "@/hooks/useStyles";
 import { useRouter } from "expo-router";
-import React from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import React, { useState } from "react";
+import { LayoutChangeEvent, Pressable, StyleSheet, View } from "react-native";
+import { useReducedMotion } from "react-native-reanimated";
 import AppText from "../shared/AppText";
 import ConfirmationModal from "../shared/ConfirmationModal";
+import FlyingNumber from "./FlyingNumber";
 import NumberCell from "./NumberCell";
 import NumberPad from "./NumberPad";
 
@@ -35,6 +40,13 @@ const GameBoard = (props: GameBoardProps) => {
   const { colorMode } = useColorMode();
   const { colors, styles } = useStyles(createStyles);
   const router = useRouter();
+  const reduceMotion = useReducedMotion();
+
+  const [boardLayout, setBoardLayout] = useState({ x: 0, y: 0 });
+  const [padLayout, setPadLayout] = useState({ x: 0, y: 0, width: 0, height: 0 });
+
+  const saveBoardLayout = (e: LayoutChangeEvent) => setBoardLayout(e.nativeEvent.layout);
+  const savePadLayout = (e: LayoutChangeEvent) => setPadLayout(e.nativeEvent.layout);
 
   const levels = getLevels(SCHEMES);
 
@@ -44,9 +56,7 @@ const GameBoard = (props: GameBoardProps) => {
     board,
     selectedCell,
     highlightedCells,
-    rotatedCells,
-    rotate,
-    setRotate,
+    spin,
     clueCell,
     activeNumber,
     errorCell,
@@ -71,7 +81,25 @@ const GameBoard = (props: GameBoardProps) => {
     notification,
     isNewScoreRecord,
     isNewTimeRecord,
+    padShake,
+    clearFlight,
+    flight,
   } = useGameBoard(props);
+
+  const flying = reduceMotion ? null : flight;
+  const BOARD_BORDER = 1.5;
+
+  const flightPath = flying && {
+    from: {
+      x: padLayout.x + padLayout.width / 2 + (flying.number - 5) * (PAD_SIZE + PAD_GAP),
+      y: padLayout.y + padLayout.height / 2,
+    },
+    to: {
+      x: boardLayout.x + BOARD_BORDER + flying.col * CELL_SIZE + CELL_SIZE / 2,
+      y: boardLayout.y + BOARD_BORDER + flying.row * CELL_SIZE + CELL_SIZE / 2,
+    },
+  };
+
   return (
     <View style={styles.container}>
       <View style={[styles.topBar, SHADOW.standard]}>
@@ -140,7 +168,7 @@ const GameBoard = (props: GameBoardProps) => {
 
       <View style={{ height: verticalScale(14) }} />
 
-      <View style={[styles.boardWrap, SHADOW.standard]}>
+      <View style={[styles.boardWrap, SHADOW.standard]} onLayout={saveBoardLayout}>
         {board.map((row, rowIndex) => (
           <View
             key={rowIndex}
@@ -156,12 +184,11 @@ const GameBoard = (props: GameBoardProps) => {
                   // || (activeNumber !== null && cell.value === activeNumber)
                 }
                 sameNumber={activeNumber !== null && cell.value === activeNumber}
-                rotatesCells={rotatedCells.has(`${rowIndex},${colIndex}`)}
                 selected={selectedCell?.row === cell.row && selectedCell?.col === cell.col}
-                rotate={rotate}
-                setRotate={setRotate}
                 editable={cell.editable}
                 isError={errorCell?.row === cell.row && errorCell?.col === cell.col}
+                hideValue={flying?.row === rowIndex && flying?.col === colIndex}
+                spinKey={spin?.cells.has(`${rowIndex},${colIndex}`) ? spin.key : undefined}
               />
             ))}
           </View>
@@ -206,12 +233,23 @@ const GameBoard = (props: GameBoardProps) => {
       </View>
 
       <View style={{ height: verticalScale(14) }} />
-
-      <NumberPad
-        onPress={handleClickNumberPad}
-        clueCell={clueCell}
-        completedNumbers={completedNumbers}
-      />
+      <View onLayout={savePadLayout}>
+        <NumberPad
+          onPress={handleClickNumberPad}
+          clueCell={clueCell}
+          completedNumbers={completedNumbers}
+          shake={padShake}
+        />
+      </View>
+      {flying && flightPath && (
+        <FlyingNumber
+          key={flying.key}
+          number={flying.number}
+          from={flightPath.from}
+          to={flightPath.to}
+          onDone={clearFlight}
+        />
+      )}
 
       {
         <ConfirmationModal

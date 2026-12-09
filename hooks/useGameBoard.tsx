@@ -30,7 +30,7 @@ const useGameBoard = ({
   initialTimer,
   initialClues,
 }: GameBoardProps) => {
-  const { onClickHapticHeavy, onGameCompleteHaptic } = useHaptic();
+  const { onClickHapticHeavy, onGameCompleteHaptic, onErrorHaptic } = useHaptic();
   const { playSound } = useLoadSound();
   // const isMounted = useRef(false);
   const lastPlacedCell = useRef<CellProps | null>(null);
@@ -77,16 +77,22 @@ const useGameBoard = ({
   const [highlightedCells, setHighlightedCells] = useState<Set<string>>(new Set());
   const [rotatedCells, setRotatedCells] = useState<Set<string>>(new Set());
   const [rotate, setRotate] = useState<boolean>(false);
+  const [spin, setSpin] = useState<{ cells: Set<string>; key: number } | null>(null);
 
   const [clueCell, setClueCell] = useState<number | null>(null);
   const [activeNumber, setActiveNumber] = useState<number | null>(() =>
     pickStartingNumber(generatedBoard),
   );
   const [errorCell, setErrorCell] = useState<{ row: number; col: number } | null>(null);
+  const [padShake, setPadShake] = useState<{ number: number; key: number } | null>(null);
+  const [flight, setFlight] = useState<{
+    number: number;
+    row: number;
+    col: number;
+    key: number;
+  } | null>(null);
   const [isNewScoreRecord, setIsNewScoreRecord] = useState(false);
   const [isNewTimeRecord, setIsNewTimeRecord] = useState(false);
-
-  // const levels = getLevels(SCHEMES);
 
   const solutionBoard = solution;
 
@@ -101,6 +107,8 @@ const useGameBoard = ({
       remainingClues: remainingClues,
     });
   }, [level, board, solutionBoard, score, errors, timer, remainingClues]);
+
+  const clearFlight = useCallback(() => setFlight(null), []);
 
   useEffect(() => {
     return () => {
@@ -181,14 +189,12 @@ const useGameBoard = ({
             rotateSelection.add(`${cell!.row},${i}`);
           }
           bonus += ROW_BONUS_MULTIPLAYER * factor;
-          setRotate(true);
         }
         if (checkCol(board, cell!.col)) {
           for (let i = 0; i < 9; i++) {
             rotateSelection.add(`${i},${cell!.col}`);
           }
           bonus += COL_BONUS_MULTIPLAYER * factor;
-          setRotate(true);
         }
         if (checkGrid(board, cell!.row, cell!.col)) {
           const startRow = Math.floor(cell!.row / 3) * 3;
@@ -199,7 +205,6 @@ const useGameBoard = ({
             }
           }
           bonus += GRID_BONUS_MULTIPLAYER * factor;
-          setRotate(true);
         }
 
         const newlyCompleted = [...completedNumbers].filter(
@@ -214,12 +219,11 @@ const useGameBoard = ({
               }
             }
           }
-          if (rotateSelection.size > 0) {
-            setRotate(true);
-          }
         }
 
-        setRotatedCells(rotateSelection);
+        if (rotateSelection.size > 0) {
+          setSpin({ cells: rotateSelection, key: Date.now() });
+        }
 
         if (bonus > 0) {
           // setScore(score! + bonus);
@@ -253,8 +257,7 @@ const useGameBoard = ({
           allCells.add(`${r},${c}`);
         }
       }
-      setRotatedCells(allCells);
-      setRotate(true);
+      setSpin({ cells: allCells, key: Date.now() });
 
       if (level !== TEST_LEVEL.id) {
         const prevLevelStats = useGameScoresStore
@@ -389,6 +392,8 @@ const useGameBoard = ({
         lastPlacedCell.current = selectedCell;
 
         setBoard(newBoard);
+        setFlight({ number, row: selectedCell.row, col: selectedCell.col, key: Date.now() });
+
         if (cluetimeoutRef.current) {
           clearTimeout(cluetimeoutRef.current);
           cluetimeoutRef.current = null;
@@ -404,13 +409,14 @@ const useGameBoard = ({
         // setHighlightedCells(new Set());
       } else {
         setErrorCell({ row: selectedCell.row, col: selectedCell.col });
+        setPadShake({ number, key: Date.now() });
         setTimeout(() => setErrorCell(null), 1000);
         const newErrors = errors + 1;
         setErrors(newErrors);
         setScore(Math.max(0, score - ERROR_PENALTY_MULTIPLAYER * factor));
         if (newErrors === 4) setStreakBrokeModal(true);
         playSound();
-        onClickHapticHeavy();
+        onErrorHaptic();
         setSelectedCell(null);
         setHighlightedCells(new Set());
         setActiveNumber(null);
@@ -456,9 +462,7 @@ const useGameBoard = ({
     board,
     selectedCell,
     highlightedCells,
-    rotatedCells,
-    rotate,
-    setRotate,
+    spin,
     clueCell,
     activeNumber,
     errorCell,
@@ -484,6 +488,9 @@ const useGameBoard = ({
     notification,
     isNewScoreRecord,
     isNewTimeRecord,
+    padShake,
+    flight,
+    clearFlight,
   };
 };
 

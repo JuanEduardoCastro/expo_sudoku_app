@@ -1,50 +1,103 @@
-import { PAD_SIZE } from "@/constants/dimensions";
+import { PAD_GAP, PAD_SIZE } from "@/constants/dimensions";
 import { numbersPad } from "@/constants/initialGrid";
 import { textVar } from "@/constants/textVar";
 import { TColors } from "@/constants/types";
 import useStyles from "@/hooks/useStyles";
-import React from "react";
+import React, { useEffect } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
+import Animated, {
+  useAnimatedStyle,
+  useSharedValue,
+  withRepeat,
+  withSequence,
+  withTiming,
+} from "react-native-reanimated";
+
 import AppText from "../shared/AppText";
 
 export type NumberPadProps = {
   onPress: (number: number) => void;
   clueCell?: number | null;
   completedNumbers?: Set<number>;
+  shake?: { number: number; key: number } | null;
 };
 
-const NumberPad = ({ onPress, clueCell, completedNumbers }: NumberPadProps) => {
+const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
+
+const SHAKE_DISTANCE = 4;
+
+type PadButtonProps = {
+  number: number;
+  onPress: (number: number) => void;
+  isClue: boolean;
+  isCompleted: boolean;
+  shakeKey?: number;
+};
+
+const PadButton = ({ number, onPress, isClue, isCompleted, shakeKey }: PadButtonProps) => {
   const { colors, styles } = useStyles(createStyles);
+  const offsetX = useSharedValue(0);
+
+  const shakeStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: offsetX.get() }],
+  }));
+
+  useEffect(() => {
+    if (!shakeKey) return;
+    // left → right/left 3 times → back to center (~400 ms)
+    offsetX.set(
+      withSequence(
+        withTiming(-SHAKE_DISTANCE, { duration: 30 }),
+        withRepeat(withTiming(SHAKE_DISTANCE, { duration: 60 }), 4, true),
+        withTiming(0, { duration: 30 }),
+      ),
+    );
+  }, [shakeKey, offsetX]);
+
+  return (
+    <AnimatedPressable
+      disabled={isCompleted}
+      accessibilityLabel={`Number ${number}`}
+      accessibilityHint={isCompleted ? "Already placed" : "Place this number"}
+      accessibilityRole="button"
+      style={[
+        styles.numberBox,
+        isCompleted && { opacity: 0.4 },
+        isClue && {
+          backgroundColor: colors.accentBase,
+          borderColor: colors.accentSoft,
+        },
+        shakeStyle,
+      ]}
+      onPress={() => onPress(number)}
+    >
+      <AppText
+        style={[
+          styles.numberText,
+          { color: isClue ? colors.accentLight : colors.text },
+          isCompleted && { color: colors.cellGiven },
+        ]}
+      >
+        {number}
+      </AppText>
+    </AnimatedPressable>
+  );
+};
+
+const NumberPad = ({ onPress, clueCell, completedNumbers, shake }: NumberPadProps) => {
+  const { styles } = useStyles(createStyles);
 
   return (
     <View style={styles.container}>
       {numbersPad.map((number, index) => (
-        <Pressable
-          disabled={completedNumbers?.has(number)}
-          accessibilityLabel={`Number ${number}`}
-          accessibilityHint={completedNumbers?.has(number) ? "Already placed" : "Place this number"}
-          accessibilityRole="button"
-          style={[
-            styles.numberBox,
-            completedNumbers?.has(number) && { opacity: 0.4 },
-            number === clueCell && {
-              backgroundColor: colors.accentBase,
-              borderColor: colors.accentSoft,
-            },
-          ]}
-          key={index}
-          onPress={() => onPress(number)}
-        >
-          <AppText
-            style={[
-              styles.numberText,
-              { color: number === clueCell ? colors.accentLight : colors.text },
-              completedNumbers?.has(number) && { color: colors.cellGiven },
-            ]}
-          >
-            {number}
-          </AppText>
-        </Pressable>
+        <PadButton
+          key={number}
+          number={number}
+          onPress={onPress}
+          isClue={number === clueCell}
+          isCompleted={!!completedNumbers?.has(number)}
+          shakeKey={shake?.number === number ? shake.key : undefined}
+        />
       ))}
     </View>
   );
@@ -58,7 +111,7 @@ const createStyles = (colors: TColors) =>
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "center",
-      gap: 6,
+      gap: PAD_GAP,
     },
     numberBox: {
       backgroundColor: colors.surface,

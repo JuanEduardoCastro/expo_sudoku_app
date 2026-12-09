@@ -1,6 +1,7 @@
 import NumberPad from "@/components/grid/NumberPad";
 import { fireEvent, render } from "@testing-library/react-native";
 import React from "react";
+import { withSequence } from "react-native-reanimated";
 
 describe("NumberPad", () => {
   it("renders all 9 number buttons", async () => {
@@ -24,7 +25,9 @@ describe("NumberPad", () => {
   it("dows NOT call onPress for a number in completedNumbers", async () => {
     const mockOnPress = jest.fn();
     const completed = new Set([3]);
-    const { getByText } = await render(<NumberPad onPress={mockOnPress} completedNumbers={completed} />);
+    const { getByText } = await render(
+      <NumberPad onPress={mockOnPress} completedNumbers={completed} />,
+    );
 
     await fireEvent.press(getByText("3"));
 
@@ -34,10 +37,26 @@ describe("NumberPad", () => {
   it("still calls onPress for numbers NOT in completedNumbers", async () => {
     const mockOnPress = jest.fn();
     const completed = new Set([3]);
-    const { getByText } = await render(<NumberPad onPress={mockOnPress} completedNumbers={completed} />);
+    const { getByText } = await render(
+      <NumberPad onPress={mockOnPress} completedNumbers={completed} />,
+    );
 
     await fireEvent.press(getByText("7"));
 
     expect(mockOnPress).toHaveBeenCalledWith(7);
+  });
+
+  it("shakes only when a shake is passed for one of its numbers", async () => {
+    jest.mocked(withSequence).mockClear();
+    await render(<NumberPad onPress={jest.fn()} />);
+
+    expect(withSequence).not.toHaveBeenCalled();
+  });
+
+  it("starts the shake animation once, for the wrong number", async () => {
+    jest.mocked(withSequence).mockClear();
+    await render(<NumberPad onPress={jest.fn()} shake={{ number: 4, key: 1 }} />);
+
+    expect(withSequence).toHaveBeenCalledTimes(1);
   });
 });

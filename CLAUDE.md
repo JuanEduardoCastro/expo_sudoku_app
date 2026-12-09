@@ -115,6 +115,7 @@ expo_sudoku_app/
 ├── components/                   # Reusable UI components
 │   ├── grid/
 │   │   ├── GameBoard.tsx        # Main game controller component
+│   │   ├── FlyingNumber.tsx     # Overlay tile flying from pad to cell
 │   │   ├── NumberCell.tsx       # Individual grid cell
 │   │   └── NumberPad.tsx        # Number input pad (1–9)
 │   ├── settings/
@@ -186,7 +187,7 @@ expo_sudoku_app/
 │   └── app-terms-&-conditions.html # Terms & conditions
 │
 ├── __test__/                    # Jest unit tests (see Testing section)
-│   ├── components/              # ConfirmationModal, LevelBox, LevelStatCard, NumberCell, NumberPad
+│   ├── components/              # ConfirmationModal, FlyingNumber, LevelBox, LevelStatCard, NumberCell, NumberPad, ScoresByLevel
 │   ├── hooks/                   # useHaptic, useLevel, useLoadSound, useTimer
 │   ├── store/                   # dbServices
 │   └── utils/                   # formatters, gameLogic
@@ -246,7 +247,7 @@ expo_sudoku_app/
 - **Dark/Light Theme:** System-aware with manual override, persisted to SQLite
 - **Haptic Feedback:** Two intensities (heavy, medium), user toggle, persisted
 - **Sound Effects:** WAV file on cell interactions
-- **Animations:** React Native Reanimated for cell rotation, scale, modal transitions
+- **Animations:** React Native Reanimated — correct number flies from the pad to its cell, completed row/col/box/number grows + spins after the landing, wrong number shakes its pad button, accordion cards in Stats, modal transitions. All respect the system Reduce Motion setting
 - **Database Backup:** Export all scores as JSON via device share sheet
 
 ### Settings
@@ -506,9 +507,10 @@ type Board = CellProps[][]; // 9×9
 All game logic extracted from `GameBoard` component.
 
 ```typescript
-const { board, selectedCell, highlightedCells, rotatedCells, clueCell,
+const { board, selectedCell, highlightedCells, clueCell,
         activeNumber, errorCell, remainingClues, score, errors, factor,
         timer, formatTimer, notification, completedNumbers,
+        padShake, flight, clearFlight, spin,
         handleCellPress, handleClickNumberPad, handleClueCount,
         handleGoBackAndSaveCurrent, ... } = useGameBoard(props);
 ```
@@ -516,13 +518,17 @@ const { board, selectedCell, highlightedCells, rotatedCells, clueCell,
 - Manages full game loop: cell selection, number placement, error tracking, bonuses
 - Validates placement against `solutionBoard` (not board rules)
 - Saves game state on app background via `AppState` listener
-- Detects completed rows/cols/grids → bonus points + spin animation
+- Detects completed rows/cols/grids/numbers → bonus points + spin animation
+- Animation triggers all follow the same `{ ..., key: Date.now() }` pattern — a new `key` restarts the animation even when the payload repeats (same number, same cells):
+  - `padShake { number, key }` — set on a wrong number → `NumberPad` shakes that button
+  - `flight { number, row, col, key }` — set on a correct number → `GameBoard` renders `FlyingNumber`; `clearFlight` is a stable `useCallback` (it's an effect dependency in `FlyingNumber` — a new function per render would restart the flight)
+  - `spin { cells, key }` — set **only** when something was completed (never cleared by a plain placement, so a running spin is never cut off); game complete sets all 81 cells
 - Calls `saveCompletedGame()` on game completion
 - `calculateSameNumberCells(cell, board)` — highlights all board cells matching a selected filled cell's value
 - `cluetimeoutRef` — auto-clears clue number pad highlight after 5 seconds; cancelled immediately if user places the correct number
 - A new board starts with a random number pre-selected (`activeNumber` lazy initializer → `pickStartingNumber`)
 - Correct number placement keeps the placed cell selected, sets `activeNumber` and highlights all same-number cells
-- Wrong number placement deselects the cell and clears highlights
+- Wrong number placement deselects the cell and clears highlights, shakes the pad button and fires `onErrorHaptic` (a correct one uses `onClickHapticHeavy`, so they feel different)
 - Non-editable cells can be selected for reference; pressing a number pad button while one is selected deselects it, sets `activeNumber` to the pressed number (highlighting matching cells), and shows "Select an empty cell first"
 - Streak-broke modal fires exactly once at `errors === 4`, opened directly in the wrong-number branch of `handleClickNumberPad` (not from an effect — `react-hooks/set-state-in-effect`); subsequent errors only trigger the "Invalid number" notification. A resumed game never re-opens it (nothing runs on mount)
 - Android hardware/gesture back is blocked on the board (`BackHandler` returning `true`); iOS swipe-back is off via `gestureEnabled: false` on the `Game` screen in `_layout.tsx`. The only way out is the in-app back button (`handleGoBackAndSaveCurrent` → save + `router.back()`)
@@ -531,13 +537,14 @@ const { board, selectedCell, highlightedCells, rotatedCells, clueCell,
 ### useHaptic (`hooks/useHaptic.tsx`)
 
 ```typescript
-const { onClickHapticHeavy, onClickHapticMedium, onGameCompleteHaptic, vibEnabled, setVibEnabled } =
+const { onClickHapticHeavy, onClickHapticMedium, onGameCompleteHaptic, onErrorHaptic, vibEnabled, setVibEnabled } =
   useHaptic();
 ```
 
 - Loads `vibEnabled` from `settingsService` on mount
 - `onClickHapticHeavy` / `onClickHapticMedium` — `Haptics.impactAsync()` for cell interactions
 - `onGameCompleteHaptic` — `Haptics.notificationAsync(Success)` — distinct triple-pulse pattern for game complete
+- `onErrorHaptic` — `Haptics.notificationAsync(Error)` — wrong number (plays with the pad shake)
 - `setVibEnabled` persists to DB
 
 ### useStyles (`hooks/useStyles.tsx`)
@@ -593,13 +600,28 @@ Presentational component — all logic delegated to `useGameBoard` hook.
 
 - Renders board grid, score card, number pad, clue row, modals
 - Consumes everything from `useGameBoard(props)`
-- No local state or business logic
+- No business logic. Its only local state is layout: `boardLayout` / `padLayout` from `onLayout` on the board (`boardWrap`) and on a `View` wrapping `NumberPad`. Both are direct children of the same `container`, so their positions and the absolute `FlyingNumber` overlay share one coordinate system
+- Flight path by formula: cell center = board x/y + border (1.5) + `col`/`row × CELL_SIZE` + half a cell; pad button center = pad center + `(number − 5) × (PAD_SIZE + PAD_GAP)` (the pad row is centered, 5 is the middle button — `NumberPad` must keep using `PAD_GAP`)
+- `useReducedMotion()` → no flight (number appears directly); `NumberCell` gets `hideValue` for the target cell while flying and `spinKey` for cells in `spin.cells`
+
+#### FlyingNumber (`components/grid/FlyingNumber.tsx`)
+
+Overlay tile that carries a correct number from its pad button to its cell.
+
+**Props:** `{ number, from, to, onDone }` — `from` / `to` are centers in `GameBoard` container coordinates.
+
+- Looks exactly like the selected cell it lands on (`accentBase` background, `accentLight` text, radius 6, `SHADOW.medium`), scales from `PAD_SIZE / CELL_SIZE` to 1.06 → seamless landing
+- `FLIGHT_MS` (380, exported) with `Easing.inOut(quad)`; `onDone` via a JS `setTimeout` cleared on unmount
+- Rendered with `key={flight.key}` → fresh component per placement; absolute, `pointerEvents: "none"`
 
 #### NumberCell (`components/grid/NumberCell.tsx`)
 
 Individual 9×9 grid cell with Reanimated animations (rotation + scale).
 
-**Props:** `{ cell, selected, highlighted, sameNumber, rotatesCells, editable, isError, onPress, rotate, setRotate }`
+**Props:** `{ cell, selected, highlighted, sameNumber, editable, isError, onPress, hideValue, spinKey }`
+
+- Spin: a new `spinKey` waits `FLIGHT_MS` (`withDelay`), then grows to 1.25, spins 360° once (800 ms) and shrinks back. Rotation restarts from 0 inside the animation (`withSequence(withTiming(0, { duration: 0 }), …)`), so it never depends on where the last spin ended. No timers, no global flag — each cell animates itself. The animated style is always applied (identity when idle)
+- `hideValue`: text `opacity: 0` while the flying number is on its way (layout and accessibility label unchanged)
 
 - Thicker borders at 3×3 grid boundaries
 - `highlighted` (row/col/box): faint accent tint; `sameNumber` (cells matching `activeNumber`): stronger tint; `selected`: solid accent, rounded, scaled 1.06 with `SHADOW.medium` (raised look — `GameBoard` also raises the selected row's `zIndex`)
@@ -607,9 +629,11 @@ Individual 9×9 grid cell with Reanimated animations (rotation + scale).
 
 #### NumberPad (`components/grid/NumberPad.tsx`)
 
-Row of 9 number buttons.
+Row of 9 number buttons, each a `PadButton` subcomponent (hooks can't live inside `.map`), keyed by number.
 
-**Props:** `{ onPress(number), clueCell }` — `clueCell` highlights the active clue number.
+**Props:** `{ onPress(number), clueCell, completedNumbers, shake }` — `clueCell` highlights the active clue number; completed numbers are faded and disabled; `shake { number, key }` shakes that button (4px, ~240 ms, own `translateX` shared value).
+
+- Row gap is `PAD_GAP` (the same constant `PAD_SIZE` is computed with) → the pad lines up with the board edges, and `GameBoard`'s flight formula depends on it
 
 ### Settings
 
@@ -648,7 +672,7 @@ Toast-style in-app notification, driven by `useNotificationMessageStore`.
 
 #### AppText (`components/shared/AppText.tsx`)
 
-Drop-in replacement for React Native's `<Text>` with `allowFontScaling={false}` always set. Used throughout the app instead of the bare `<Text>` component. Required because React 19 dropped `defaultProps` support for function components, making the global `Text.defaultProps` hack ineffective. `<AnimatedText>` in `NumberCell.tsx` has `allowFontScaling={false}` applied directly since it wraps RN's `Text` via `Animated.createAnimatedComponent`.
+Drop-in replacement for React Native's `<Text>` with `allowFontScaling={false}` always set. Used throughout the app instead of the bare `<Text>` component. Required because React 19 dropped `defaultProps` support for function components, making the global `Text.defaultProps` hack ineffective. `<AnimatedText>` in `NumberCell.tsx` has `allowFontScaling={false}` applied directly since it wraps RN's `Text` via `Animated.createAnimatedComponent`. Prefer animating a wrapping `Animated.View` with a plain `AppText` inside (as `FlyingNumber` does) over adding new `AnimatedText`s.
 
 #### ButtonNav / ButtonBack (`components/shared/`)
 
@@ -827,7 +851,7 @@ Three workflows in `.eas/workflows/`, run on Expo's infrastructure (not GitHub A
 - `jest.config.js`: `jest-expo` preset; matches `**/__test__/**/*.test.ts(x)`
 - `moduleNameMapper` swaps `@/hooks/useStyles`, `@/context/ColorModeContext`, `expo-audio` and `react-native-reanimated` for files in `__mocks__/`, then maps `@/*` to the root
 - RNTL 14 API is async: always `await render(...)`, `await renderHook(...)`, `await fireEvent.press(...)`, `await act(...)` inside `async` tests (migrated with the official `rntl-v14-async-functions` codemod)
-- The Reanimated mock (`__mocks__/react-native-reanimated.js`) sets `__esModule: true` (otherwise `import Animated from …` gets the whole module and `Animated.View` is undefined); `useSharedValue` supports `.value`, `.get()` and `.set()`; `FadeIn` / `FadeOut` / `LinearTransition` are no-op chainable builders — add new layout animations there when a component uses them
+- The Reanimated mock (`__mocks__/react-native-reanimated.js`) sets `__esModule: true` (otherwise `import Animated from …` gets the whole module and `Animated.View` is undefined); `useSharedValue` supports `.value`, `.get()` and `.set()`; `FadeIn` / `FadeOut` / `LinearTransition` are no-op chainable builders — add new layout animations there when a component uses them. `withTiming` / `withSequence` / `withDelay` are `jest.fn`s returning a plain value, so tests can assert an animation started (`jest.mocked(withDelay)` + `mockClear()`); `useReducedMotion` returns `false`
 - Runs in CI via `ci-fast.yaml` together with lint and typecheck
 
 **E2E (Maestro):** `npm run test:e2e`

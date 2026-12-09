@@ -1,3 +1,5 @@
+const { useReducedMotion } = require("react-native-reanimated");
+
 const mockLayoutAnimation = () => {
   const builder = {};
   const methods = ["duration", "delay", "easing", "springify", "damping"];
@@ -32,9 +34,11 @@ module.exports = {
     return sv;
   }),
   useAnimatedStyle: jest.fn((fn) => ({})),
+  useReducedMotion: jest.fn(() => false),
   withTiming: jest.fn((toValue) => toValue),
   withRepeat: jest.fn((animation) => animation),
   withSequence: jest.fn((...args) => args[0]),
+  withDelay: jest.fn((_delay, animation) => animation),
   createAnimatedComponent: (component) => component,
   FadeIn: mockLayoutAnimation(),
   FadeOut: mockLayoutAnimation(),
