@@ -108,6 +108,31 @@ const es: typeof en = {
     completed: "Ya completado",
     place: "Colocar este número",
   },
+  stats: {
+    title: "Estadísticas",
+    global: "GLOBAL",
+    byLevel: "POR NIVEL",
+    totalGames: "Partidas totales",
+    maxPoints: "Puntos máximos",
+    perfectGames: "Partidas perfectas",
+    completeGames: "Partidas completadas",
+    totalTime: "Tiempo total de juego",
+    emptyTitle: "Aún no hay partidas",
+    emptySubtitle: "Completa tu primera partida para ver aquí tus estadísticas.",
+    notStarted: "Sin empezar",
+    best: "Mejor {{points}}",
+    gameCount_one: "{{count}} partida",
+    gameCount_other: "{{count}} partidas",
+    playToSee: "Juega una partida para ver las estadísticas de este nivel.",
+    bestTime: "Mejor tiempo",
+    games: "Partidas",
+    streak: "Racha",
+  },
+  units: {
+    minutes: "min",
+    hours: "h",
+    days: "d",
+  },
 };
 
 export default es;

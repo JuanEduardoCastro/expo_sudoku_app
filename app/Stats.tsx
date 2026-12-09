@@ -10,11 +10,13 @@ import useStyles from "@/hooks/useStyles";
 import { useGameScoresStore } from "@/store/store_zustand";
 import { useRouter } from "expo-router";
 import React from "react";
+import { useTranslation } from "react-i18next";
 import { Platform, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 const Stats = () => {
   const { styles } = useStyles(createStyles);
+  const { t } = useTranslation();
   const { globalScores } = useGameScoresStore();
   const hasGames = globalScores.totalGames > 0;
 
@@ -25,7 +27,7 @@ const Stats = () => {
       <SafeAreaView style={styles.container}>
         <View style={styles.header}>
           <ButtonBack onPress={() => router.back()} />
-          <AppText style={styles.pageTitle}>Statistics</AppText>
+          <AppText style={styles.pageTitle}>{t("stats.title")}</AppText>
         </View>
 
         <View style={{ height: verticalScale(22) }} />
@@ -40,10 +42,8 @@ const Stats = () => {
         ) : (
           <View style={styles.emptyState}>
             <AppText style={styles.emptyIcon}>🎯</AppText>
-            <AppText style={styles.emptyTitle}>No games yet</AppText>
-            <AppText style={styles.emptySubtitle}>
-              Complete your first game to see your stats here.
-            </AppText>
+            <AppText style={styles.emptyTitle}>{t("stats.emptyTitle")}</AppText>
+            <AppText style={styles.emptySubtitle}>{t("stats.emptySubtitle")}</AppText>
           </View>
         )}
       </SafeAreaView>

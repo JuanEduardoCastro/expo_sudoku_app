@@ -3,14 +3,16 @@ import { textVar } from "@/constants/textVar";
 import { TColors } from "@/constants/types";
 import useStyles from "@/hooks/useStyles";
 import { useGameScoresStore } from "@/store/store_zustand";
-import { formatDecimal, formatSeconds } from "@/utils/formatters";
+import { formatNumber, formatSeconds } from "@/utils/formatters";
 import React from "react";
+import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import AppText from "../shared/AppText";
 import GlobalStatsCard from "./GlobalStatsCard";
 
 const GlobalScores = () => {
   const { styles } = useStyles(createStyles);
+  const { t } = useTranslation();
 
   const { globalScores } = useGameScoresStore();
 
@@ -20,17 +22,17 @@ const GlobalScores = () => {
       <View style={{ height: verticalScale(12) }} />
 
       <View style={styles.statsGrid}>
-        <GlobalStatsCard title="Total games" value={globalScores.totalGames} />
-        <GlobalStatsCard title="Max points" value={formatDecimal.format(globalScores.maxPoints)} />
-        <GlobalStatsCard title="Perfect games" value={globalScores.perfectGames} />
-        <GlobalStatsCard title="Complete games" value={globalScores.completedGames} />
+        <GlobalStatsCard title={t("stats.totalGames")} value={globalScores.totalGames} />
         <GlobalStatsCard
-          title="Total time played"
+          title={t("stats.maxPoints")}
+          value={formatNumber(globalScores.maxPoints)}
+        />
+        <GlobalStatsCard title={t("stats.perfectGames")} value={globalScores.perfectGames} />
+        <GlobalStatsCard title={t("stats.completeGames")} value={globalScores.completedGames} />
+        <GlobalStatsCard
+          title={t("stats.totalTime")}
           value={formatSeconds(globalScores.totalTimePlay)}
         />
-
-        {/* --------- ??  */}
-        {/* <GlobalStatsCard title="Good games" value={globalScores.goodGames} /> */}
       </View>
     </View>
   );

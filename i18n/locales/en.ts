@@ -105,6 +105,31 @@ const en = {
     completed: "Already placed",
     place: "Place this number",
   },
+  stats: {
+    title: "Statistics",
+    global: "GLOBAL",
+    byLevel: "BY LEVEL",
+    totalGames: "Total games",
+    maxPoints: "Max points",
+    perfectGames: "Perfect games",
+    completeGames: "Complete games",
+    totalTime: "Total time played",
+    emptyTitle: "No games yet",
+    emptySubtitle: "Complete your first game to see your stats here.",
+    notStarted: "Not started yet",
+    best: "Best {{points}}",
+    gameCount_one: "{{count}} game",
+    gameCount_other: "{{count}} games",
+    playToSee: "Play a game to see stats for this level.",
+    bestTime: "Best time",
+    games: "Games",
+    streak: "Streak",
+  },
+  units: {
+    minutes: "m",
+    hours: "h",
+    days: "d",
+  },
 };
 
 export default en;

@@ -1,4 +1,5 @@
-import { formatSeconds } from "@/utils/formatters";
+import i18n from "@/i18n";
+import { formatNumber, formatSeconds } from "@/utils/formatters";
 
 describe("formatSeconds", () => {
   it("formats zero seconds as 00:00 m", () => {
@@ -19,5 +20,42 @@ describe("formatSeconds", () => {
 
   it("formats sigle-digits minutes", () => {
     expect(formatSeconds(305)).toBe("05:05 m");
+  });
+});
+
+describe("formatSeconds (hours and days)", () => {
+  it("formats hours with the hour unit", () => {
+    expect(formatSeconds(3600 + 5 * 60)).toBe("01:05 h");
+  });
+
+  it("formats days on a second line", () => {
+    expect(formatSeconds(86400 + 2 * 3600 + 30 * 60)).toBe("01 d\n02:30 h");
+  });
+});
+
+describe("formatters in Spanish", () => {
+  beforeEach(async () => {
+    await i18n.changeLanguage("es");
+  });
+  afterEach(async () => {
+    await i18n.changeLanguage("en");
+  });
+
+  it("translates the minute unit", () => {
+    expect(formatSeconds(90)).toBe("01:30 min");
+  });
+
+  it("uses Spanish digit grouping", () => {
+    expect(formatNumber(12345)).toBe("12.345");
+  });
+});
+
+describe("formatNumber", () => {
+  it("uses English digit grouping by default", () => {
+    expect(formatNumber(12345)).toBe("12,345");
+  });
+
+  it("keeps up to 2 decimals", () => {
+    expect(formatNumber(3.14159)).toBe("3.14");
   });
 });
