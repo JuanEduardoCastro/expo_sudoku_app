@@ -4,6 +4,7 @@ import { TColors } from "@/constants/types";
 import useStyles from "@/hooks/useStyles";
 import { formatSeconds } from "@/utils/formatters";
 import React from "react";
+import { useTranslation } from "react-i18next";
 import { Modal, Pressable, StyleSheet, View } from "react-native";
 import AppText from "./AppText";
 
@@ -41,6 +42,7 @@ const ConfirmationModal = ({
   finishedData,
 }: ConfirmationModalProps) => {
   const { styles } = useStyles(createStyles);
+  const { t } = useTranslation();
   const hasNewRecord = !!(finishedData?.isNewScoreRecord || finishedData?.isNewTimeRecord);
 
   return (
@@ -66,26 +68,26 @@ const ConfirmationModal = ({
               <View style={styles.statsRow}>
                 <View style={styles.statBox}>
                   <AppText style={styles.statValue}>{finishedData?.score}</AppText>
-                  <AppText style={styles.statLabel}>Score</AppText>
+                  <AppText style={styles.statLabel}>{t("finished.score")}</AppText>
                 </View>
                 <View style={styles.statBox}>
                   <AppText style={styles.statValue}>
                     {finishedData?.timer ? formatSeconds(finishedData?.timer) : "--"}
                   </AppText>
-                  <AppText style={styles.statLabel}>Time</AppText>
+                  <AppText style={styles.statLabel}>{t("finished.time")}</AppText>
                 </View>
                 <View style={styles.statBox}>
                   <AppText style={styles.statValue}>{finishedData?.errors}</AppText>
-                  <AppText style={styles.statLabel}>Errors</AppText>
+                  <AppText style={styles.statLabel}>{t("finished.errors")}</AppText>
                 </View>
               </View>
               {hasNewRecord && (
                 <View style={styles.recordBadgeBox}>
                   {finishedData?.isNewScoreRecord && (
-                    <AppText style={styles.recordBadge}>🏆 Best score!</AppText>
+                    <AppText style={styles.recordBadge}>{t("finished.bestScore")}</AppText>
                   )}
                   {finishedData?.isNewTimeRecord && (
-                    <AppText style={styles.recordBadge}>🏆 Best time!</AppText>
+                    <AppText style={styles.recordBadge}>{t("finished.bestTime")}</AppText>
                   )}
                 </View>
               )}

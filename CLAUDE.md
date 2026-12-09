@@ -235,7 +235,7 @@ expo_sudoku_app/
 
 - **4 Difficulty Levels:** Easy, Medium, Hard, Expert
 - **Level Lock:** Easy and Medium are always open; Hard and Expert unlock after completing `LEVEL_UNLOCK_GAMES` (3) games on the previous level. A locked card shows "🔒 Complete 3 games to unlock"; tapping it opens a modal with progress (`N/3`). Logic in `isLevelLocked()` (`constants/levels.ts`), used by `LevelBox` and `app/index.tsx`
-- **Onboarding Modal:** "Welcome to SUDOKU" modal on Home, hidden on first render (`useState(false)`) and shown after reading `hasSeenOnboarding` from SQLite. "Show me how!" sets `hasSeenOnboarding="true"` and opens Instructions → never shown again. "Let's play!" sets it to `"false"` and only closes it → shown again on the next launch. The check is `!== "true"` on purpose: the stored `"false"` is a non-empty (truthy) string, so `!value` would hide it too. Maestro flows rely on the modal showing until "Show me how!" is tapped
+- **Onboarding Modal:** "Welcome to SUDOKU" modal on Home, hidden on first render (`useState(false)`) and shown after reading `hasSeenOnboarding` from SQLite — only while the player has no finished games (`globalScores.totalGames === 0`, read once with `useGameScoresStore.getState()`; stats are loaded before Home renders). "Show me how!" sets `hasSeenOnboarding="true"` and opens Instructions → never shown again. "Let's play!" sets it to `"false"` and only closes it → shown again on the next launch. The check is `!== "true"` on purpose: the stored `"false"` is a non-empty (truthy) string, so `!value` would hide it too. Maestro flows tap "Let's play!" as `optional` (the modal is gone once the simulator has finished games)
 - **Board Generation:** Backtracking algorithm with configurable cell removal, unique solution guaranteed
 - **Solution-based Validation:** Player input compared against pre-generated solution (not board rules)
 - **Clue System:** Spend points to reveal a cell (cost: 3 × factor); highlighted number on pad auto-clears after 5 seconds
@@ -435,7 +435,9 @@ async function initializeDB(db) {
 
 ## Localization (i18n)
 
-English + Spanish with i18next. Stage 3 in progress (2026-12): Settings is translated; other screens are being extracted.
+English + Spanish with i18next. Stage 3 in progress (2026-12): Settings, Home (+ modals), Instructions, level names, the game screen (+ modals, notifications, a11y labels) and shared components are translated; Stats is next.
+
+Translation sections in `en.ts` / `es.ts`: `common`, `settings`, `errorBoundary`, `levels`, `levelBox`, `instructions`, `home`, `game`, `finished` (game-complete modal), `cell` / `pad` (accessibility).
 
 - **Init:** `import "@/i18n"` at the top of `app/_layout.tsx` initializes i18next synchronously (`initAsync: false`, bundled resources) in `getDeviceLanguage()` — the first device language (in the user's preference order, by `languageCode`, not `languageRegionCode`) that is in `SUPPORTED_LANGUAGES`, else `"en"`
 - **Persisted choice:** `initializeDB` calls `loadStoredLanguage()` after `loadFromDatabase()` (`settingsService` key `language`; unknown values ignored). `SQLiteProvider` renders children only after `onInit`, so there's no English flash. `setAppLanguage(lang)` = `changeLanguage` + save
@@ -444,6 +446,9 @@ English + Spanish with i18next. Stage 3 in progress (2026-12): Settings is trans
 - **Usage:** `const { t } = useTranslation(); t("settings.title")`. For on/off states use one full-sentence key per state (`t(on ? "settings.soundOn" : "settings.soundOff")`) — never concatenate fragments (Spanish word order and gender differ)
 - **Interpolation & plurals:** `t("levelBox.continueSub", { level })` fills `{{level}}`; plural keys are written `key_one` / `key_other` and called **without** the suffix with a `count` (`t("levelBox.lockedSub", { count: LEVEL_UNLOCK_GAMES })`)
 - **Level names:** `LevelConfig.name` is an internal English name (also stored in the DB as `levelStats.name`) and is never displayed. Display `t(`levels.${slug}.name`)` / `.sub`, using `LevelConfig.slug` or `getLevelSlug(levelId)` (unknown ids → `"test"`). `useLevel().levelString` is already translated (`t` is in its `useMemo` deps, so it updates on language change)
+- **Notifications:** `useGameBoard` calls `t()` when it creates the message, so `useNotificationMessageStore` holds already-translated text (the 2 s message can't outlive a language change). Don't name local variables `t` in components/hooks that use `useTranslation` (the notification timeout in `useGameBoard` is `timeoutId` for that reason)
+- **`ConfirmationModal`** translates only its own fixed labels (`finished.*`: stat labels and record badges, emoji included in the text); `title` / `content` / button texts arrive as props already translated by the caller
+- **Accessibility labels** are full-sentence keys too: `cell.value` / `cell.given` / `cell.empty`, `pad.number` — tests assert the exact English labels, so a changed English string breaks them on purpose
 - **Class components** (`ErrorBoundary`) can't use hooks → `import i18n from "@/i18n"` and `i18n.t(...)`
 - Dev-only strings (Sentry test button, DesignPreview) stay in English
 
@@ -885,7 +890,8 @@ Three workflows in `.eas/workflows/`, run on Expo's infrastructure (not GitHub A
 **E2E (Maestro):** `npm run test:e2e`
 
 - Flows: `smoke.yaml` (launch → Easy game loads), `gameplay.yaml` (cell + clue), `settings.yaml` (sound toggle), `stats.yaml` (`clearState` → empty state)
-- Every flow taps "Let's play!" first to dismiss the onboarding modal
+- Every flow waits for "SUDOKU", then taps "Let's play!" with `optional: true` (the onboarding modal only shows while there are no finished games; `stats.yaml` uses `clearState: true`, so it always shows there)
+- Flows assert English text → run them on a simulator/device set to English
 - Run locally against a simulator/emulator; not part of `ci-fast.yaml`. Per-level stats states can't be covered with Maestro (they'd need full completed games)
 
 ### Dev-Only Screens

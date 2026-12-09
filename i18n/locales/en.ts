@@ -13,6 +13,7 @@ const en = {
     loading: "Loading...",
     goBack: "Go back",
     gotIt: "Got it!",
+    continue: "Continue",
   },
   errorBoundary: {
     title: "Something went wrong.",
@@ -68,6 +69,41 @@ const en = {
     lockedContent_other:
       "You need to complete {{count}} games in {{previous}} level to unlock {{level}} level.",
     lockedProgress: "Progress: {{done}}/{{total}}",
+  },
+  game: {
+    saveAndBack: "Save and go back",
+    score: "SCORE",
+    errors: "ERRORS",
+    clues: "CLUES",
+    cluesA11y: "Clues remaining: {{clues}}",
+    cluesHint: "One tap to reveal a number in the selected cell",
+    selectEmptyCell: "Select an empty cell first",
+    invalidNumber: "Invalid number",
+    noCluesTitle: "No clues left!",
+    noCluesContent: "You've used all your clues for this game.",
+    noCluesContent2: "Keep going - you've got this!",
+    completeTitle: "Game complete!",
+    streakTitle: "Oh no!",
+    streakContent: "You lost your streak!",
+    streakContent2: "Keep going - the game is not over!",
+  },
+  finished: {
+    score: "Score",
+    time: "Time",
+    errors: "Errors",
+    bestScore: "🏆 Best score!",
+    bestTime: "🏆 Best time!",
+  },
+  cell: {
+    value: "Row {{row}}, column {{col}} value {{value}}",
+    given: "Row {{row}}, column {{col}} value {{value}}, given",
+    empty: "Row {{row}}, column {{col}}, empty",
+    hint: "Double tap to select",
+  },
+  pad: {
+    number: "Number {{number}}",
+    completed: "Already placed",
+    place: "Place this number",
   },
 };
 

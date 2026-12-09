@@ -4,6 +4,7 @@ import { textVar } from "@/constants/textVar";
 import { TColors } from "@/constants/types";
 import useStyles from "@/hooks/useStyles";
 import React, { useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, View } from "react-native";
 import Animated, {
   useAnimatedStyle,
@@ -36,6 +37,7 @@ type PadButtonProps = {
 
 const PadButton = ({ number, onPress, isClue, isCompleted, shakeKey }: PadButtonProps) => {
   const { colors, styles } = useStyles(createStyles);
+  const { t } = useTranslation();
   const offsetX = useSharedValue(0);
 
   const shakeStyle = useAnimatedStyle(() => ({
@@ -57,8 +59,8 @@ const PadButton = ({ number, onPress, isClue, isCompleted, shakeKey }: PadButton
   return (
     <AnimatedPressable
       disabled={isCompleted}
-      accessibilityLabel={`Number ${number}`}
-      accessibilityHint={isCompleted ? "Already placed" : "Place this number"}
+      accessibilityLabel={t("pad.number", { number })}
+      accessibilityHint={isCompleted ? t("pad.completed") : t("pad.place")}
       accessibilityRole="button"
       style={[
         styles.numberBox,

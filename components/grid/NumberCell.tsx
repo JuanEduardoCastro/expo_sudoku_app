@@ -5,6 +5,7 @@ import { TColors } from "@/constants/types";
 import { useColorMode } from "@/context/ColorModeContext";
 import useStyles from "@/hooks/useStyles";
 import React, { useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, Text } from "react-native";
 import Animated, {
   Easing,
@@ -45,6 +46,7 @@ const NumberCell = ({
   hideValue,
 }: NumberCellProps) => {
   const { colors, styles } = useStyles(createStyles);
+  const { t } = useTranslation();
   const { colorMode } = useColorMode();
   const rotation = useSharedValue(0);
   const scale = useSharedValue(1);
@@ -86,10 +88,14 @@ const NumberCell = ({
     <Pressable
       accessibilityLabel={
         cell.value
-          ? `Row ${cell.row + 1}, column ${cell.col + 1} value ${cell.value}${isGiven ? ", given" : ""}`
-          : `Row ${cell.row + 1}, column ${cell.col + 1}, empty`
+          ? t(isGiven ? "cell.given" : "cell.value", {
+              row: cell.row + 1,
+              col: cell.col + 1,
+              value: cell.value,
+            })
+          : t("cell.empty", { row: cell.row + 1, col: cell.col + 1 })
       }
-      accessibilityHint={cell.editable ? "Double tap to select" : undefined}
+      accessibilityHint={cell.editable ? t("cell.hint") : undefined}
       accessibilityRole="button"
       accessibilityState={{ selected: selected }}
       style={[

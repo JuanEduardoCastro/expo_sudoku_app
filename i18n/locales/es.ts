@@ -15,6 +15,7 @@ const es: typeof en = {
     loading: "Cargando...",
     goBack: "Volver",
     gotIt: "¡Entendido!",
+    continue: "Continuar",
   },
   errorBoundary: {
     title: "Algo salió mal.",
@@ -71,6 +72,41 @@ const es: typeof en = {
     lockedContent_other:
       "Necesitas completar {{count}} partidas en el nivel {{previous}} para desbloquear el nivel {{level}}.",
     lockedProgress: "Progreso: {{done}}/{{total}}",
+  },
+  game: {
+    saveAndBack: "Guardar y volver",
+    score: "PUNTOS",
+    errors: "ERRORES",
+    clues: "PISTAS",
+    cluesA11y: "Pistas restantes: {{clues}}",
+    cluesHint: "Un toque para revelar un número en la celda seleccionada",
+    selectEmptyCell: "Selecciona una celda vacía",
+    invalidNumber: "Número incorrecto",
+    noCluesTitle: "¡No te quedan pistas!",
+    noCluesContent: "Ya usaste todas las pistas de esta partida.",
+    noCluesContent2: "¡Sigue así, tú puedes!",
+    completeTitle: "¡Partida completada!",
+    streakTitle: "¡Oh, no!",
+    streakContent: "¡Perdiste tu racha!",
+    streakContent2: "¡Sigue jugando, la partida no ha terminado!",
+  },
+  finished: {
+    score: "Puntos",
+    time: "Tiempo",
+    errors: "Errores",
+    bestScore: "🏆 ¡Mejor puntuación!",
+    bestTime: "🏆 ¡Mejor tiempo!",
+  },
+  cell: {
+    value: "Fila {{row}}, columna {{col}}, valor {{value}}",
+    given: "Fila {{row}}, columna {{col}}, valor {{value}}, número inicial",
+    empty: "Fila {{row}}, columna {{col}}, vacía",
+    hint: "Toca dos veces para seleccionar",
+  },
+  pad: {
+    number: "Número {{number}}",
+    completed: "Ya completado",
+    place: "Colocar este número",
   },
 };
 
