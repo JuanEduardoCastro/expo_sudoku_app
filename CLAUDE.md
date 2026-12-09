@@ -8,7 +8,7 @@ A feature-rich Sudoku mobile application built with React Native and Expo SDK 58
 **Platform:** iOS (minimum 16.4), Android, Web
 **Bundle ID (iOS):** com.juancastro.sudokuapp
 **Package (Android):** com.juancastro.sudokuapp
-**Documentation Updated:** 2026-12-04
+**Documentation Updated:** 2026-12-09
 
 ---
 
@@ -593,12 +593,12 @@ const { colors, styles } = useStyles(createStyles);
 ### useTimer (`hooks/useTimer.tsx`)
 
 ```typescript
-const { timer, setTimer, timerRunning, setTimerRunning, formatTimer, timerMultiply } = useTimer();
+const { timer, setTimer, timerRunning, setTimerRunning, formatTimer, timerMultiply } = useTimer(); // no setTimerMultiply
 ```
 
 - Counts seconds while `timerRunning = true`
-- `formatTimer()` → `"MM:SS"`
-- `timerMultiply` increments every 30 seconds (time penalty for scoring)
+- `formatTimer()` → `"MM:SS"` under 1 hour, `"HH:MM:SS"` from 1 hour up. `GameBoard`'s `timeLabel` uses `minWidth` (the level pill, `flex: 1`, shrinks to make room) and `fontVariant: ["tabular-nums"]` (no jiggle each second)
+- `timerMultiply` is derived, not state: `Math.floor(timer / 30)` (time penalty for scoring, +1 every 30 s). A resumed game only needs `setTimer(initialTimer)`. Don't turn it back into state updated by an effect (`react-hooks/set-state-in-effect` lint error)
 
 ### useLevel (`hooks/useLevel.tsx`)
 
@@ -733,7 +733,7 @@ Controlled expandable card with colored left bar.
 **Props:** `{ levelStats, levelColor, expanded, onPress }`
 
 - Collapsed: level name + max points + games
-- Expanded: 4 tiles (best time, max points, games, streak)
+- Expanded: 4 tiles (best time, max points, games, streak). Values are `numberOfLines={1} adjustsFontSizeToFit` (shrink instead of wrapping); labels are centered and may wrap to 2 lines (longer Spanish texts: "Puntos máximos")
 - Animated with Reanimated layout animations: root is an `AnimatedPressable` with `layout={LinearTransition}` (siblings slide), summary/details use `entering={FadeIn}` / `exiting={FadeOut}`, arrow rotates via a Reanimated 4 CSS transition (`transitionProperty: "transform"`). Respects the system Reduce Motion setting
 
 ### Root
@@ -770,7 +770,7 @@ Exports: `isValid`, `generatesBoard`, `checkGame`, `checkRow`, `checkCol`, `chec
 
 ### formatters.ts
 
-- `formatSeconds(seconds)` — `"MM:SS m"` under 1 hour, `"HH:MM h"` under 1 day, `"DD d\nHH:MM h"` from 1 day up (used for total play time). Unit letters come from `units.*` (es: `min` / `h` / `d`). Build multi-line results from parts joined with `\n` — never break a line inside a template literal (the break and indentation become part of the text)
+- `formatSeconds(seconds)` — `"MM:SS m"` under 1 hour, `"HH:MM h"` under 1 day, `"DD d\nHH:MM h"` from 1 day up (used for total play time). Unit letters come from `units.*` (`m` / `h` / `d` in both languages — Spanish `m` is the owner's choice, it fits the Stats tiles). Build multi-line results from parts joined with `\n` — never break a line inside a template literal (the break and indentation become part of the text)
 - `formatNumber(value)` — `Intl.NumberFormat(i18n.language, { maximumFractionDigits: 2 })`: `12,345` (en) / `12.345` (es). Spanish CLDR doesn't group 4-digit numbers (`1200`), which is correct
 - Both read `i18n` directly (plain functions, no hooks); their callers use `useTranslation`, so they re-render and re-format on a language change
 
