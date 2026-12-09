@@ -177,7 +177,7 @@ expo_sudoku_app/
 │
 ├── utils/
 │   ├── gameLogic.ts             # Sudoku board gen & validation algorithms
-│   ├── formatters.ts            # formatSeconds(), formatDecimal
+│   ├── formatters.ts            # formatSeconds(), formatNumber() — follow the app language
 │   ├── migrateSettings.ts       # One-time AsyncStorage → SQLite migration
 │   ├── databaseBackup.ts        # Export/share DB as JSON backup
 │   └── declarations.d.ts        # Module type declarations
@@ -435,9 +435,11 @@ async function initializeDB(db) {
 
 ## Localization (i18n)
 
-English + Spanish with i18next. Stage 3 in progress (2026-12): Settings, Home (+ modals), Instructions, level names, the game screen (+ modals, notifications, a11y labels) and shared components are translated; Stats is next.
+English + Spanish with i18next. All user-facing text is translated (Stage 3, 2026-12).
 
-Translation sections in `en.ts` / `es.ts`: `common`, `settings`, `errorBoundary`, `levels`, `levelBox`, `instructions`, `home`, `game`, `finished` (game-complete modal), `cell` / `pad` (accessibility).
+Spanish style: neutral Latin American — informal `tú` imperatives ("Completa", "Toca"), simple past ("Perdiste", "usaste"), level names after "nivel" to avoid gender agreement ("el nivel Difícil"), gender-neutral phrasing ("Te damos la bienvenida"). Exception: Settings is "Ajustes" (owner's choice).
+
+Translation sections in `en.ts` / `es.ts`: `common`, `settings`, `errorBoundary`, `levels`, `levelBox`, `instructions`, `home`, `game`, `finished` (game-complete modal), `cell` / `pad` (accessibility), `stats`, `units`.
 
 - **Init:** `import "@/i18n"` at the top of `app/_layout.tsx` initializes i18next synchronously (`initAsync: false`, bundled resources) in `getDeviceLanguage()` — the first device language (in the user's preference order, by `languageCode`, not `languageRegionCode`) that is in `SUPPORTED_LANGUAGES`, else `"en"`
 - **Persisted choice:** `initializeDB` calls `loadStoredLanguage()` after `loadFromDatabase()` (`settingsService` key `language`; unknown values ignored). `SQLiteProvider` renders children only after `onInit`, so there's no English flash. `setAppLanguage(lang)` = `changeLanguage` + save
@@ -768,8 +770,9 @@ Exports: `isValid`, `generatesBoard`, `checkGame`, `checkRow`, `checkCol`, `chec
 
 ### formatters.ts
 
-- `formatSeconds(seconds)` — `"MM:SS m"` under 1 hour, `"HH:MM hs"` under 1 day, `"DD ds\nHH:MM hs"` from 1 day up (used for total play time)
-- `formatDecimal` — `Intl.NumberFormat("en-US", { maximumFractionDigits: 2 })`
+- `formatSeconds(seconds)` — `"MM:SS m"` under 1 hour, `"HH:MM h"` under 1 day, `"DD d\nHH:MM h"` from 1 day up (used for total play time). Unit letters come from `units.*` (es: `min` / `h` / `d`). Build multi-line results from parts joined with `\n` — never break a line inside a template literal (the break and indentation become part of the text)
+- `formatNumber(value)` — `Intl.NumberFormat(i18n.language, { maximumFractionDigits: 2 })`: `12,345` (en) / `12.345` (es). Spanish CLDR doesn't group 4-digit numbers (`1200`), which is correct
+- Both read `i18n` directly (plain functions, no hooks); their callers use `useTranslation`, so they re-render and re-format on a language change
 
 ### migrateSettings.ts
 
