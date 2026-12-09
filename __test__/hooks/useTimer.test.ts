@@ -77,6 +77,13 @@ describe("useTimer", () => {
 
     expect(result.current.timerMultiply).toBe(2);
   });
+
+  it("starts from the initial value (resumed game)", async () => {
+    const { result } = await renderHook(() => useTimer(95));
+
+    expect(result.current.timer).toBe(95);
+    expect(result.current.timerMultiply).toBe(3);
+  });
 });
 
 describe("formatTimer", () => {

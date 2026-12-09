@@ -54,7 +54,8 @@ const useGameBoard = ({
     setSavedGameLevel,
   } = useBoardStore();
 
-  const { timer, setTimer, timerRunning, setTimerRunning, formatTimer, timerMultiply } = useTimer();
+  const { timer, timerRunning, setTimerRunning, formatTimer, timerMultiply } =
+    useTimer(initialTimer);
   const { levelString, clueCount, scoreMultiply } = useLevel(level);
 
   const [remainingClues, setRemainingClues] = useState(initialClues ?? clueCount);
@@ -109,12 +110,6 @@ const useGameBoard = ({
   }, []);
 
   useEffect(() => {
-    if (initialTimer && initialTimer > 0) {
-      setTimer(initialTimer);
-    }
-  }, []);
-
-  useEffect(() => {
     const sub = AppState.addEventListener("change", (nextState) => {
       if (nextState === "background") {
         saveCurrentGame();
@@ -133,22 +128,12 @@ const useGameBoard = ({
     if (!notification.message) return;
     const timeoutId = setTimeout(() => resetNotification(), 2000);
     return () => clearTimeout(timeoutId);
-  }, [notification.message]);
+  }, [notification.message, resetNotification]);
 
   useEffect(() => {
     const raw = scoreMultiply - timerMultiply;
     setFactor(Math.max(1, raw));
-  }, [timerMultiply, scoreMultiply]);
-
-  // useEffect(() => {
-  //   if (!isMounted.current) {
-  //     isMounted.current = true;
-  //     return;
-  //   }
-  //   if (errors === 4) {
-  //     setStreakBrokeModal(true);
-  //   }
-  // }, [errors]);
+  }, [timerMultiply, scoreMultiply, setFactor]);
 
   const completedNumbers = useMemo(() => {
     const counts: Record<number, number> = {};
@@ -279,7 +264,20 @@ const useGameBoard = ({
       }
       setTimeout(() => setGameCompleteModal(true), 950);
     }
-  }, [board, score, factor, timer, level, completedNumbers]);
+  }, [
+    board,
+    score,
+    factor,
+    timer,
+    level,
+    completedNumbers,
+    errors,
+    onGameCompleteHaptic,
+    setHasSavedGame,
+    setSavedGameLevel,
+    setScore,
+    setTimerRunning,
+  ]);
 
   const handleCellPress = (cell: CellProps) => {
     if (!timerRunning) {
@@ -304,15 +302,6 @@ const useGameBoard = ({
     } else {
       setHighlightedCells(new Set());
     }
-    // if (cell.value !== null) {
-    //   setActiveNumber(cell.value);
-    // } else {
-    //   setActiveNumber(null);
-    // }
-    // if (level < 3) {
-    //   setHighlightedCells(calculateHighlightedCells(cell));
-    //   setActiveNumber(null);
-    // }
   };
 
   const calculateHighlightedCells = (cell: CellProps) => {
