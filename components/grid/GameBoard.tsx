@@ -56,9 +56,7 @@ const GameBoard = (props: GameBoardProps) => {
     board,
     selectedCell,
     highlightedCells,
-    rotatedCells,
-    rotate,
-    setRotate,
+    spin,
     clueCell,
     activeNumber,
     errorCell,
@@ -186,13 +184,11 @@ const GameBoard = (props: GameBoardProps) => {
                   // || (activeNumber !== null && cell.value === activeNumber)
                 }
                 sameNumber={activeNumber !== null && cell.value === activeNumber}
-                rotatesCells={rotatedCells.has(`${rowIndex},${colIndex}`)}
                 selected={selectedCell?.row === cell.row && selectedCell?.col === cell.col}
-                rotate={rotate}
-                setRotate={setRotate}
                 editable={cell.editable}
                 isError={errorCell?.row === cell.row && errorCell?.col === cell.col}
                 hideValue={flying?.row === rowIndex && flying?.col === colIndex}
+                spinKey={spin?.cells.has(`${rowIndex},${colIndex}`) ? spin.key : undefined}
               />
             ))}
           </View>

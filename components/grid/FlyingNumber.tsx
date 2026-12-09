@@ -12,7 +12,7 @@ import Animated, {
 } from "react-native-reanimated";
 import AppText from "../shared/AppText";
 
-export const FLIGHT_MS = 480;
+export const FLIGHT_MS = 380;
 
 const START_SCALE = PAD_SIZE / CELL_SIZE;
 const END_SCALE = 1.06;

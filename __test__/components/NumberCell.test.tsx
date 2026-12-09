@@ -1,6 +1,7 @@
 import { CellProps } from "@/app/Game";
 import NumberCell from "@/components/grid/NumberCell";
 import { fireEvent, render } from "@testing-library/react-native";
+import { withDelay } from "react-native-reanimated";
 
 const makeCell = (overrides: Partial<CellProps> = {}): CellProps => ({
   row: 0,
@@ -67,5 +68,17 @@ describe("NumberCell", () => {
     );
 
     expect(getByLabelText("Row 1, column 1 value 5")).toBeTruthy();
+  });
+
+  it("starts the spin only when it gets a spinKey", async () => {
+    jest.mocked(withDelay).mockClear();
+    const cell = makeCell({ value: 4, editable: false });
+
+    const { rerender } = await render(<NumberCell cell={cell} onPress={jest.fn()} />);
+    expect(withDelay).not.toHaveBeenCalled();
+
+    await rerender(<NumberCell cell={cell} onPress={jest.fn()} spinKey={1} />);
+    // rotation + scale
+    expect(withDelay).toHaveBeenCalledTimes(2);
   });
 });

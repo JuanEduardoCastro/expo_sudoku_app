@@ -38,6 +38,7 @@ module.exports = {
   withTiming: jest.fn((toValue) => toValue),
   withRepeat: jest.fn((animation) => animation),
   withSequence: jest.fn((...args) => args[0]),
+  withDelay: jest.fn((_delay, animation) => animation),
   createAnimatedComponent: (component) => component,
   FadeIn: mockLayoutAnimation(),
   FadeOut: mockLayoutAnimation(),

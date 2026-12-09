@@ -10,26 +10,28 @@ import Animated, {
   Easing,
   useAnimatedStyle,
   useSharedValue,
-  withRepeat,
+  withDelay,
   withSequence,
   withTiming,
 } from "react-native-reanimated";
+import { FLIGHT_MS } from "./FlyingNumber";
 
 export type NumberCellProps = {
   cell: CellProps;
   selected?: boolean;
   sameNumber?: boolean;
   highlighted?: boolean;
-  rotatesCells?: boolean;
   editable?: boolean;
   isError?: boolean;
   onPress: (cell: CellProps) => void;
-  rotate?: boolean;
-  setRotate?: (rotate: boolean) => void;
   hideValue?: boolean;
+  spinKey?: number;
 };
 
 const AnimatedText = Animated.createAnimatedComponent(Text);
+const SPIN_MS = 700;
+const SPIN_SCALE = 1.25;
+const GROW_MS = 150;
 
 const NumberCell = ({
   cell,
@@ -38,10 +40,8 @@ const NumberCell = ({
   editable,
   isError,
   highlighted,
-  rotatesCells,
   onPress,
-  rotate,
-  setRotate,
+  spinKey,
   hideValue,
 }: NumberCellProps) => {
   const { colors, styles } = useStyles(createStyles);
@@ -59,25 +59,28 @@ const NumberCell = ({
   const isPlayerNumber = cell.value !== null && !isGiven;
 
   useEffect(() => {
-    if (!rotate) return;
+    if (!spinKey) return;
 
-    scale.set(
-      withSequence(
-        withTiming(1.3, { duration: 100, easing: Easing.out(Easing.quad) }),
-        withTiming(1, { duration: 100, easing: Easing.in(Easing.quad) }),
+    rotation.set(
+      withDelay(
+        FLIGHT_MS,
+        withSequence(
+          withTiming(0, { duration: 0 }),
+          withTiming(360, { duration: SPIN_MS, easing: Easing.inOut(Easing.cubic) }),
+        ),
       ),
     );
-    rotation.set(
-      withRepeat(withTiming(360, { duration: 800, easing: Easing.inOut(Easing.cubic) }), 1, false),
+
+    scale.set(
+      withDelay(
+        FLIGHT_MS,
+        withSequence(
+          withTiming(SPIN_SCALE, { duration: GROW_MS, easing: Easing.out(Easing.quad) }),
+          withTiming(1, { duration: GROW_MS, easing: Easing.in(Easing.quad) }),
+        ),
+      ),
     );
-
-    const timeoutId = setTimeout(() => {
-      rotation.set(0);
-      setRotate && setRotate(false);
-    }, 830);
-
-    return () => clearTimeout(timeoutId);
-  }, [rotate]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [spinKey, rotation, scale]);
 
   return (
     <Pressable
@@ -133,7 +136,7 @@ const NumberCell = ({
         style={[
           styles.numberText,
           isPlayerNumber && { color: colorMode === "dark" ? colors.accentSoft : colors.accentBase },
-          rotatesCells && animatedStyle,
+          animatedStyle,
           selected && animatedStyle,
           selected && { color: colors.accentLight },
           hideValue && { opacity: 0 },

@@ -77,6 +77,7 @@ const useGameBoard = ({
   const [highlightedCells, setHighlightedCells] = useState<Set<string>>(new Set());
   const [rotatedCells, setRotatedCells] = useState<Set<string>>(new Set());
   const [rotate, setRotate] = useState<boolean>(false);
+  const [spin, setSpin] = useState<{ cells: Set<string>; key: number } | null>(null);
 
   const [clueCell, setClueCell] = useState<number | null>(null);
   const [activeNumber, setActiveNumber] = useState<number | null>(() =>
@@ -188,14 +189,12 @@ const useGameBoard = ({
             rotateSelection.add(`${cell!.row},${i}`);
           }
           bonus += ROW_BONUS_MULTIPLAYER * factor;
-          setRotate(true);
         }
         if (checkCol(board, cell!.col)) {
           for (let i = 0; i < 9; i++) {
             rotateSelection.add(`${i},${cell!.col}`);
           }
           bonus += COL_BONUS_MULTIPLAYER * factor;
-          setRotate(true);
         }
         if (checkGrid(board, cell!.row, cell!.col)) {
           const startRow = Math.floor(cell!.row / 3) * 3;
@@ -206,7 +205,6 @@ const useGameBoard = ({
             }
           }
           bonus += GRID_BONUS_MULTIPLAYER * factor;
-          setRotate(true);
         }
 
         const newlyCompleted = [...completedNumbers].filter(
@@ -221,12 +219,11 @@ const useGameBoard = ({
               }
             }
           }
-          if (rotateSelection.size > 0) {
-            setRotate(true);
-          }
         }
 
-        setRotatedCells(rotateSelection);
+        if (rotateSelection.size > 0) {
+          setSpin({ cells: rotateSelection, key: Date.now() });
+        }
 
         if (bonus > 0) {
           // setScore(score! + bonus);
@@ -260,8 +257,7 @@ const useGameBoard = ({
           allCells.add(`${r},${c}`);
         }
       }
-      setRotatedCells(allCells);
-      setRotate(true);
+      setSpin({ cells: allCells, key: Date.now() });
 
       if (level !== TEST_LEVEL.id) {
         const prevLevelStats = useGameScoresStore
@@ -466,9 +462,7 @@ const useGameBoard = ({
     board,
     selectedCell,
     highlightedCells,
-    rotatedCells,
-    rotate,
-    setRotate,
+    spin,
     clueCell,
     activeNumber,
     errorCell,
