@@ -1,5 +1,6 @@
 import {
   ColorModeIcon,
+  LanguageIcon,
   SoundDisabledIcon,
   SoundEnabledIcon,
   VibDisabledIcon,
@@ -11,12 +12,15 @@ import { useColorMode } from "@/context/ColorModeContext";
 import useHaptic from "@/hooks/useHaptic";
 import useLoadSound from "@/hooks/useLoadSound";
 import useStyles from "@/hooks/useStyles";
+import { setAppLanguage } from "@/i18n/language";
 import React from "react";
+import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import SettingsCard from "./SettingsCard";
 
 const SettingsBlock = () => {
   const { colors, styles } = useStyles(createStyles);
+  const { t, i18n } = useTranslation();
   const { vibEnabled, setVibEnabled } = useHaptic();
   const { colorMode, toggleColorMode } = useColorMode();
 
@@ -34,17 +38,21 @@ const SettingsBlock = () => {
     setSoundEnabled(!soundEnabled);
   };
 
+  const handleToggleLanguage = () => {
+    setAppLanguage(i18n.resolvedLanguage === "es" ? "en" : "es");
+  };
+
   return (
     <View style={styles.statsSection}>
       <View style={{ height: verticalScale(8) }} />
       <SettingsCard
         onPress={handleToggleColorMode}
-        title={`${colorMode === "light" ? "Dark" : "Light"} mode`}
+        title={t(colorMode === "light" ? "settings.darkMode" : "settings.lightMode")}
         icon={<ColorModeIcon width={24} height={24} color={colors.accentBase} />}
       />
       <SettingsCard
         onPress={handleToggleVib}
-        title={`Vibration tick ${vibEnabled ? "enabled" : "disabled"}`}
+        title={t(vibEnabled ? "settings.vibrationOn" : "settings.vibrationOff")}
         icon={
           vibEnabled ? (
             <VibEnabledIcon width={24} height={24} color={colors.accentBase} />
@@ -55,7 +63,7 @@ const SettingsBlock = () => {
       />
       <SettingsCard
         onPress={handleToggleSound}
-        title={`Sound ${soundEnabled ? "enabled" : "disabled"}`}
+        title={t(soundEnabled ? "settings.soundOn" : "settings.soundOff")}
         icon={
           soundEnabled ? (
             <SoundEnabledIcon width={24} height={24} color={colors.accentBase} />
@@ -63,6 +71,11 @@ const SettingsBlock = () => {
             <SoundDisabledIcon width={24} height={24} color={colors.accentBase} />
           )
         }
+      />
+      <SettingsCard
+        onPress={handleToggleLanguage}
+        title={t("settings.language")}
+        icon={<LanguageIcon width={24} height={24} color={colors.accentBase} />}
       />
     </View>
   );

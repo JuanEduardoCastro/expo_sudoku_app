@@ -78,6 +78,11 @@ A feature-rich Sudoku mobile application built with React Native and Expo SDK 58
 - **AsyncStorage:** 2.2.0 — used only during one-time migration
 - **Expo Sharing:** For database backup export
 
+### Localization
+
+- **Expo Localization:** 58.0.5 (native module — device languages via `getLocales()`; config plugin `supportedLocales` en/es)
+- **i18next:** 27.2 + **react-i18next:** 18.0 (pure JS)
+
 ### Monitoring
 
 - **Sentry React Native:** 8.28.1 (managed by `expo install` like any SDK package — no `expo.install.exclude` anymore)
@@ -163,6 +168,12 @@ expo_sudoku_app/
 │   ├── textVar.ts               # Font size presets
 │   ├── types.ts                 # Shared TypeScript types
 │   └── initialGrid.ts           # EMPTY_GRID_STATE, numbersPad
+│
+├── i18n/
+│   ├── index.ts                 # i18next init (device language, sync), SUPPORTED_LANGUAGES, getDeviceLanguage()
+│   ├── language.ts              # loadStoredLanguage() / setAppLanguage() — SQLite-persisted choice
+│   ├── i18next.d.ts             # Typed keys (CustomTypeOptions → typeof en)
+│   └── locales/                 # en.ts (source of truth), es.ts (typed `typeof en`)
 │
 ├── utils/
 │   ├── gameLogic.ts             # Sudoku board gen & validation algorithms
@@ -253,6 +264,7 @@ expo_sudoku_app/
 ### Settings
 
 - Color mode (light/dark)
+- Language (English/Español) — 🌐 card toggles, persisted
 - Vibration on/off
 - Sound on/off
 
@@ -420,6 +432,17 @@ async function initializeDB(db) {
 ```
 
 ---
+
+## Localization (i18n)
+
+English + Spanish with i18next. Stage 3 in progress (2026-12): Settings is translated; other screens are being extracted.
+
+- **Init:** `import "@/i18n"` at the top of `app/_layout.tsx` initializes i18next synchronously (`initAsync: false`, bundled resources) in `getDeviceLanguage()` — the first device language (in the user's preference order, by `languageCode`, not `languageRegionCode`) that is in `SUPPORTED_LANGUAGES`, else `"en"`
+- **Persisted choice:** `initializeDB` calls `loadStoredLanguage()` after `loadFromDatabase()` (`settingsService` key `language`; unknown values ignored). `SQLiteProvider` renders children only after `onInit`, so there's no English flash. `setAppLanguage(lang)` = `changeLanguage` + save
+- **Per-app language:** `expo-localization` plugin `supportedLocales` writes `CFBundleLocalizations` (iOS) and `locales_config.xml` (Android) → the OS language picker for the app; `ios.infoPlist.CFBundleAllowMixedLocalizations: true` (JS translations without `.lproj` folders)
+- **Typed keys:** `i18n/i18next.d.ts` maps resources to `typeof en` → `t("wrong.key")` is a compile error; `es.ts` is typed `typeof en` → a missing Spanish key is a compile error
+- **Usage:** `const { t } = useTranslation(); t("settings.title")`. For on/off states use one full-sentence key per state (`t(on ? "settings.soundOn" : "settings.soundOff")`) — never concatenate fragments (Spanish word order and gender differ)
+- Dev-only strings (Sentry test button, DesignPreview) stay in English
 
 ## Theming
 
@@ -851,6 +874,8 @@ Three workflows in `.eas/workflows/`, run on Expo's infrastructure (not GitHub A
 - `jest.config.js`: `jest-expo` preset; matches `**/__test__/**/*.test.ts(x)`
 - `moduleNameMapper` swaps `@/hooks/useStyles`, `@/context/ColorModeContext`, `expo-audio` and `react-native-reanimated` for files in `__mocks__/`, then maps `@/*` to the root
 - RNTL 14 API is async: always `await render(...)`, `await renderHook(...)`, `await fireEvent.press(...)`, `await act(...)` inside `async` tests (migrated with the official `rntl-v14-async-functions` codemod)
+- Every module mock in `__mocks__/` written as `module.exports = {...}` needs `__esModule: true` — otherwise Babel's `import * as X` / default-import interop hands the test a **copy** of the exports, and `jest.spyOn(X, "fn")` replaces the function on the copy while the app code keeps calling the original. `expo_localization.js` (mapped from `expo-localization`) returns an English device; override per test with `jest.spyOn(Localization, "getLocales")`
+- `jest.config.js` `setupFiles` loads `i18n/index.ts`, so components using `t()` render real English text in tests
 - The Reanimated mock (`__mocks__/react-native-reanimated.js`) sets `__esModule: true` (otherwise `import Animated from …` gets the whole module and `Animated.View` is undefined); `useSharedValue` supports `.value`, `.get()` and `.set()`; `FadeIn` / `FadeOut` / `LinearTransition` are no-op chainable builders — add new layout animations there when a component uses them. `withTiming` / `withSequence` / `withDelay` are `jest.fn`s returning a plain value, so tests can assert an animation started (`jest.mocked(withDelay)` + `mockClear()`); `useReducedMotion` returns `false`
 - Runs in CI via `ci-fast.yaml` together with lint and typecheck
 
@@ -899,6 +924,7 @@ Migrations auto-run at app startup via `initializeDB()`.
 6. Never use RN's `<Text>` directly — always use `<AppText>` from `components/shared/AppText.tsx` to prevent device font size accessibility settings from scaling app text (React 19 broke the `Text.defaultProps` global approach)
 7. Reanimated shared values: use `.get()` / `.set()` outside worklets, not `.value =` — `eslint-plugin-react-hooks` 7 (React Compiler rules, via `eslint-config-expo`) flags `.value` assignments as `react-hooks/immutability`
 8. Only import types from the root `react-native` package (RN 0.88 strict TypeScript API). `StyleSheet.NamedStyles` no longer exists — the project defines its own `NamedStyles<T>` in `constants/types.ts` (used by `useStyles`). Use `StyleSheet.absoluteFill`, not the removed `absoluteFillObject`
+9. No hardcoded user-facing text (including accessibility labels/hints, modal texts, notifications): add the key to `i18n/locales/en.ts` + `es.ts` and use `t()`
 
 ### Native platform notes
 

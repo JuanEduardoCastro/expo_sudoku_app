@@ -1,0 +1,62 @@
+import i18n, { getDeviceLanguage } from "@/i18n";
+import { loadStoredLanguage, setAppLanguage } from "@/i18n/language";
+
+import { settingsService } from "@/store/dbServices";
+import * as Localization from "expo-localization";
+
+jest.mock("@/store/dbServices", () => ({
+  settingsService: { get: jest.fn(), set: jest.fn() },
+}));
+
+const mockGet = settingsService.get as jest.Mock;
+const mockSet = settingsService.set as jest.Mock;
+
+const mockLocales = (...codes: string[]) =>
+  jest
+    .spyOn(Localization, "getLocales")
+    .mockReturnValue(
+      codes.map((languageCode) => ({ languageCode })) as unknown as ReturnType<
+        typeof Localization.getLocales
+      >,
+    );
+
+afterEach(async () => {
+  jest.restoreAllMocks();
+  jest.clearAllMocks();
+  await i18n.changeLanguage("en");
+});
+
+describe("getDeviceLanguage", () => {
+  it("picks the first supported language in the device order", () => {
+    mockLocales("fr", "es", "en");
+    expect(getDeviceLanguage()).toBe("es");
+  });
+
+  it("falls back to English when no device language is supported", () => {
+    mockLocales("fr", "de");
+    expect(getDeviceLanguage()).toBe("en");
+  });
+});
+
+describe("language persistence", () => {
+  it("setAppLanguage switches the texts and saves the choice", async () => {
+    await setAppLanguage("es");
+
+    expect(i18n.t("settings.title")).toBe("Ajustes");
+    expect(mockSet).toHaveBeenCalledWith("language", "es");
+  });
+
+  it("loadStoredLanguage applies a saved language", async () => {
+    mockGet.mockResolvedValue("es");
+    await loadStoredLanguage();
+
+    expect(i18n.language).toBe("es");
+  });
+
+  it("loadStoredLanguage ignores an unknown saved value", async () => {
+    mockGet.mockResolvedValue("fr");
+    await loadStoredLanguage();
+
+    expect(i18n.language).toBe("en");
+  });
+});

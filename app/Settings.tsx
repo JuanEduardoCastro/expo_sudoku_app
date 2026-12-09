@@ -11,11 +11,13 @@ import * as Sentry from "@sentry/react-native";
 import Constants from "expo-constants";
 import { useRouter } from "expo-router";
 import React from "react";
+import { useTranslation } from "react-i18next";
 import { Platform, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 const Settings = () => {
   const { styles } = useStyles(createStyles);
+  const { t } = useTranslation();
   const router = useRouter();
 
   const version = Constants.nativeAppVersion ?? Constants.expoConfig?.version ?? "0.1.0(*)";
@@ -26,7 +28,7 @@ const Settings = () => {
       <SafeAreaView style={styles.container}>
         <View style={styles.header}>
           <ButtonBack onPress={() => router.back()} />
-          <AppText style={styles.pageTitle}>Settings</AppText>
+          <AppText style={styles.pageTitle}>{t("settings.title")}</AppText>
         </View>
 
         <View style={{ height: verticalScale(22) }} />

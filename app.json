@@ -15,7 +15,8 @@
         "dark": "./assets/images/splash/sudoku_icon_v2.png"
       },
       "infoPlist": {
-        "ITSAppUsesNonExemptEncryption": false
+        "ITSAppUsesNonExemptEncryption": false,
+        "CFBundleAllowMixedLocalizations": true
       }
     },
     "android": {
@@ -24,9 +25,7 @@
         "backgroundColor": "#0D0D1B"
       },
       "package": "com.juancastro.sudokuapp",
-      "permissions": [
-        "android.permission.MODIFY_AUDIO_SETTINGS"
-      ]
+      "permissions": ["android.permission.MODIFY_AUDIO_SETTINGS"]
     },
     "web": {
       "bundler": "metro",
@@ -65,7 +64,16 @@
         }
       ],
       "expo-status-bar",
-      "expo-localization"
+      "expo-localization",
+      [
+        "expo-localization",
+        {
+          "supportedLocales": {
+            "ios": ["en", "es"],
+            "android": ["en", "es"]
+          }
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true
