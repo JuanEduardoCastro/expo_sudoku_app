@@ -656,7 +656,7 @@ Individual 9×9 grid cell with Reanimated animations (rotation + scale).
 - Spin: a new `spinKey` waits `FLIGHT_MS` (`withDelay`), then grows to 1.25, spins 360° once (800 ms) and shrinks back. Rotation restarts from 0 inside the animation (`withSequence(withTiming(0, { duration: 0 }), …)`), so it never depends on where the last spin ended. No timers, no global flag — each cell animates itself. The animated style is always applied (identity when idle)
 - `hideValue`: text `opacity: 0` while the flying number is on its way (layout and accessibility label unchanged)
 
-- Thicker borders at 3×3 grid boundaries
+- Grid lines: right/bottom borders in `colors.border` (both modes); 2.8 at 3×3 boundaries (`col`/`row` 2 and 5), 1 elsewhere
 - `highlighted` (row/col/box): faint accent tint; `sameNumber` (cells matching `activeNumber`): stronger tint; `selected`: solid accent, rounded, scaled 1.06 with `SHADOW.medium` (raised look — `GameBoard` also raises the selected row's `zIndex`)
 - Text: givens in `colors.text`, player-placed numbers in accent (light `accentBase`, dark `accentSoft`), selected in `accentLight`. `isGiven = cell.given ?? !cell.editable` (fallback for old saves); the accessibility label says ", given" only when `isGiven`
 
@@ -701,7 +701,7 @@ Toast-style in-app notification, driven by `useNotificationMessageStore`.
 
 #### GradientBackground (`components/shared/GradientBackground.tsx`)
 
-`View` wrapper painting `colors.background` + `colors.backgroundGradient` (`backgroundImage`). Accepts all `ViewProps` plus optional `gradient` override; the `style` prop is applied last. Used by Game, Settings and Stats screens (pass `style={{ flex: 1 }}` for full-screen use).
+`View` wrapper painting `colors.background` + `colors.backgroundGradient` (`backgroundImage`). Accepts all `ViewProps` plus optional `gradient` override; the `style` prop is applied last. Used by Game, Settings and Stats screens (pass `style={{ flex: 1 }}` for full-screen use). Home and Instructions intentionally keep a flat `colors.background` (owner's choice, 2026-12-09).
 
 #### AppText (`components/shared/AppText.tsx`)
 
