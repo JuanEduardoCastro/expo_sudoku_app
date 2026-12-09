@@ -129,7 +129,7 @@ const es: typeof en = {
     streak: "Racha",
   },
   units: {
-    minutes: "min",
+    minutes: "m",
     hours: "h",
     days: "d",
   },

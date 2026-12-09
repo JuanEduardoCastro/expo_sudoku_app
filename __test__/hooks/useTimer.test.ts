@@ -98,9 +98,16 @@ describe("formatTimer", () => {
     expect(result.current.formatTimer(65)).toBe("01:05");
   });
 
-  it("format 3600 as 60:00", async () => {
+  it("formats 3599 as 59:59", async () => {
     const { result } = await renderHook(() => useTimer());
 
-    expect(result.current.formatTimer(3600)).toBe("60:00");
+    expect(result.current.formatTimer(3599)).toBe("59:59");
+  });
+
+  it("switches to HH:MM:SS from one hour", async () => {
+    const { result } = await renderHook(() => useTimer());
+
+    expect(result.current.formatTimer(3600)).toBe("01:00:00");
+    expect(result.current.formatTimer(10585)).toBe("02:56:25");
   });
 });

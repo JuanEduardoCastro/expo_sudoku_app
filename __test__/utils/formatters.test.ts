@@ -42,7 +42,7 @@ describe("formatters in Spanish", () => {
   });
 
   it("translates the minute unit", () => {
-    expect(formatSeconds(90)).toBe("01:30 min");
+    expect(formatSeconds(90)).toBe("01:30 m");
   });
 
   it("uses Spanish digit grouping", () => {

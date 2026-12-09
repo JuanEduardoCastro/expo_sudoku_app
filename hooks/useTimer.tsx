@@ -3,7 +3,6 @@ import { useEffect, useState } from "react";
 const useTimer = () => {
   const [timer, setTimer] = useState<number>(0);
   const [timerRunning, setTimerRunning] = useState<boolean>(false);
-  const [timerMultiply, setTimerMultiply] = useState<number>(0);
 
   useEffect(() => {
     let interval: number | undefined = undefined;
@@ -17,16 +16,16 @@ const useTimer = () => {
     return () => clearInterval(interval);
   }, [timerRunning]);
 
-  useEffect(() => {
-    if (timer > 0 && timer % 30 === 0) {
-      setTimerMultiply((prev) => prev + 1);
-    }
-  }, [timer]);
+  const timerMultiply = Math.floor(timer / 30);
 
   const formatTimer = (timer: number) => {
-    let minutes = Math.floor(timer / 60);
-    let seconds = timer % 60;
-    return `${minutes < 10 ? 0 : ""}${minutes}:${seconds < 10 ? 0 : ""}${seconds}`;
+    const hours = Math.floor(timer / 3600);
+    const minutes = Math.floor((timer % 3600) / 60);
+    const seconds = timer % 60;
+    const pad = (value: number) => String(value).padStart(2, "0");
+    const minutesSeconds = `${pad(minutes)}:${pad(seconds)}`;
+
+    return hours > 0 ? `${pad(hours)}:${minutesSeconds}` : minutesSeconds;
   };
 
   return {
@@ -36,7 +35,6 @@ const useTimer = () => {
     setTimerRunning,
     formatTimer,
     timerMultiply,
-    setTimerMultiply,
   };
 };
 

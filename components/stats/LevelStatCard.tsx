@@ -202,6 +202,7 @@ const createStyles = (colors: TColors) =>
       borderWidth: 1,
       borderColor: colors.border,
       gap: 4,
+      paddingHorizontal: scale(4),
     },
     expandTileValue: {
       textAlign: "center",
@@ -212,5 +213,6 @@ const createStyles = (colors: TColors) =>
       ...textVar.smallLight,
       letterSpacing: 0.5,
       color: colors.textMuted,
+      textAlign: "center",
     },
   });

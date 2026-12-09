@@ -341,11 +341,12 @@ const createStyles = (colors: TColors) =>
       ...textVar.mediumBold,
     },
     timeLabel: {
-      width: scale(60),
+      minWidth: scale(60),
       color: colors.text,
       ...textVar.baseBold,
       letterSpacing: 1,
       textAlign: "right",
+      fontVariant: ["tabular-nums"],
     },
     scoreCard: {
       backgroundColor: colors.surface,

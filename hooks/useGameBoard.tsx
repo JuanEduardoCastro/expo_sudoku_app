@@ -54,15 +54,7 @@ const useGameBoard = ({
     setSavedGameLevel,
   } = useBoardStore();
 
-  const {
-    timer,
-    setTimer,
-    timerRunning,
-    setTimerRunning,
-    formatTimer,
-    timerMultiply,
-    setTimerMultiply,
-  } = useTimer();
+  const { timer, setTimer, timerRunning, setTimerRunning, formatTimer, timerMultiply } = useTimer();
   const { levelString, clueCount, scoreMultiply } = useLevel(level);
 
   const [remainingClues, setRemainingClues] = useState(initialClues ?? clueCount);
@@ -119,7 +111,6 @@ const useGameBoard = ({
   useEffect(() => {
     if (initialTimer && initialTimer > 0) {
       setTimer(initialTimer);
-      setTimerMultiply(Math.floor(initialTimer / 30));
     }
   }, []);
 
