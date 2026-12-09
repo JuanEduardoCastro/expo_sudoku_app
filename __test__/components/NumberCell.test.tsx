@@ -59,4 +59,13 @@ describe("NumberCell", () => {
 
     expect(getByLabelText("Row 1, column 1 value 3, given")).toBeTruthy();
   });
+
+  it("keeps the accessibility label while the value is hidden", async () => {
+    const cell = makeCell({ value: 5, editable: false, given: false });
+    const { getByLabelText } = await render(
+      <NumberCell cell={cell} onPress={jest.fn()} hideValue />,
+    );
+
+    expect(getByLabelText("Row 1, column 1 value 5")).toBeTruthy();
+  });
 });

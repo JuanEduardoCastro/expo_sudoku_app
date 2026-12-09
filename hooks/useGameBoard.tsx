@@ -84,10 +84,14 @@ const useGameBoard = ({
   );
   const [errorCell, setErrorCell] = useState<{ row: number; col: number } | null>(null);
   const [padShake, setPadShake] = useState<{ number: number; key: number } | null>(null);
+  const [flight, setFlight] = useState<{
+    number: number;
+    row: number;
+    col: number;
+    key: number;
+  } | null>(null);
   const [isNewScoreRecord, setIsNewScoreRecord] = useState(false);
   const [isNewTimeRecord, setIsNewTimeRecord] = useState(false);
-
-  // const levels = getLevels(SCHEMES);
 
   const solutionBoard = solution;
 
@@ -102,6 +106,8 @@ const useGameBoard = ({
       remainingClues: remainingClues,
     });
   }, [level, board, solutionBoard, score, errors, timer, remainingClues]);
+
+  const clearFlight = useCallback(() => setFlight(null), []);
 
   useEffect(() => {
     return () => {
@@ -390,6 +396,8 @@ const useGameBoard = ({
         lastPlacedCell.current = selectedCell;
 
         setBoard(newBoard);
+        setFlight({ number, row: selectedCell.row, col: selectedCell.col, key: Date.now() });
+
         if (cluetimeoutRef.current) {
           clearTimeout(cluetimeoutRef.current);
           cluetimeoutRef.current = null;
@@ -487,6 +495,8 @@ const useGameBoard = ({
     isNewScoreRecord,
     isNewTimeRecord,
     padShake,
+    flight,
+    clearFlight,
   };
 };
 

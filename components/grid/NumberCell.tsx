@@ -26,6 +26,7 @@ export type NumberCellProps = {
   onPress: (cell: CellProps) => void;
   rotate?: boolean;
   setRotate?: (rotate: boolean) => void;
+  hideValue?: boolean;
 };
 
 const AnimatedText = Animated.createAnimatedComponent(Text);
@@ -41,6 +42,7 @@ const NumberCell = ({
   onPress,
   rotate,
   setRotate,
+  hideValue,
 }: NumberCellProps) => {
   const { colors, styles } = useStyles(createStyles);
   const { colorMode } = useColorMode();
@@ -134,6 +136,7 @@ const NumberCell = ({
           rotatesCells && animatedStyle,
           selected && animatedStyle,
           selected && { color: colors.accentLight },
+          hideValue && { opacity: 0 },
         ]}
       >
         {cell.value !== null && cell.value !== 0 ? cell.value : ""}

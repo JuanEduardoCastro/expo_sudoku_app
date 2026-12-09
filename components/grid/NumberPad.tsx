@@ -1,4 +1,4 @@
-import { PAD_SIZE } from "@/constants/dimensions";
+import { PAD_GAP, PAD_SIZE } from "@/constants/dimensions";
 import { numbersPad } from "@/constants/initialGrid";
 import { textVar } from "@/constants/textVar";
 import { TColors } from "@/constants/types";
@@ -48,7 +48,7 @@ const PadButton = ({ number, onPress, isClue, isCompleted, shakeKey }: PadButton
     offsetX.set(
       withSequence(
         withTiming(-SHAKE_DISTANCE, { duration: 30 }),
-        withRepeat(withTiming(SHAKE_DISTANCE, { duration: 60 }), 3, true),
+        withRepeat(withTiming(SHAKE_DISTANCE, { duration: 60 }), 4, true),
         withTiming(0, { duration: 30 }),
       ),
     );
@@ -111,7 +111,7 @@ const createStyles = (colors: TColors) =>
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "center",
-      gap: 6,
+      gap: PAD_GAP,
     },
     numberBox: {
       backgroundColor: colors.surface,
