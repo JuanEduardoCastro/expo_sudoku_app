@@ -101,6 +101,7 @@ export default Sentry.wrap(function RootLayout() {
               options={{ headerShown: false, title: "Instructions" }}
             />
             <Stack.Screen name="Settings" options={{ headerShown: false, title: "Settings" }} />
+            <Stack.Screen name="Daily" options={{ headerShown: false, title: "Daily" }} />
             {__DEV__ && (
               <Stack.Screen
                 name="DesignPreview"

@@ -46,8 +46,7 @@ const Game = () => {
   const scoresByLevels = useGameScoresStore((state) => state.scoresByLevels);
 
   if (daily !== undefined) {
-    // TODO 1.5 redirect to /Daily
-    return daily === getDateKey() ? <DailyGame date={daily} /> : <Redirect href="/" />;
+    return daily === getDateKey() ? <DailyGame date={daily} /> : <Redirect href="/Daily" />;
   }
 
   if (!resume && isLevelLocked(Number(level), scoresByLevels)) {
@@ -108,7 +107,7 @@ const DailyGame = ({ date }: { date: string }) => {
     };
   }, [date, level, difficulty, resetBoard, setLevel, setScore, setErrors]);
 
-  if (completed) return <Redirect href="/" />;
+  if (completed) return <Redirect href="/Daily" />;
   if (!game) return <Loading />;
 
   return (

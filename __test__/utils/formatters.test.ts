@@ -1,5 +1,5 @@
 import i18n from "@/i18n";
-import { formatNumber, formatSeconds } from "@/utils/formatters";
+import { formatCountdown, formatDateKey, formatNumber, formatSeconds } from "@/utils/formatters";
 
 describe("formatSeconds", () => {
   it("formats zero seconds as 00:00 m", () => {
@@ -48,6 +48,9 @@ describe("formatters in Spanish", () => {
   it("uses Spanish digit grouping", () => {
     expect(formatNumber(12345)).toBe("12.345");
   });
+  it("formats a date key with Spanish names", () => {
+    expect(formatDateKey("2026-12-10")).toBe("jue, 10 dic");
+  });
 });
 
 describe("formatNumber", () => {
@@ -57,5 +60,22 @@ describe("formatNumber", () => {
 
   it("keeps up to 2 decimals", () => {
     expect(formatNumber(3.14159)).toBe("3.14");
+  });
+});
+
+describe("formatDateKey", () => {
+  it("formats a date key as a short local date", () => {
+    expect(formatDateKey("2026-12-10")).toBe("Thu, Dec 10");
+  });
+});
+
+describe("formatCountdown", () => {
+  it("formats hours, minutes and seconds", () => {
+    expect(formatCountdown((5 * 3600 + 7 * 60 + 9) * 1000)).toBe("05:07:09");
+  });
+
+  it("rounds partial seconds up and never goes below zero", () => {
+    expect(formatCountdown(1)).toBe("00:00:01");
+    expect(formatCountdown(-500)).toBe("00:00:00");
   });
 });

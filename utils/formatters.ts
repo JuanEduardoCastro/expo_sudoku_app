@@ -24,3 +24,20 @@ export function formatSeconds(seconds: number): string {
 
 export const formatNumber = (value: number) =>
   new Intl.NumberFormat(i18n.language, { maximumFractionDigits: 2 }).format(value);
+
+export const formatDateKey = (key: string) => {
+  const [year, month, day] = key.split("-").map(Number);
+  return new Intl.DateTimeFormat(i18n.language, {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    timeZone: "UTC",
+  }).format(new Date(Date.UTC(year, month - 1, day)));
+};
+
+export const formatCountdown = (ms: number) => {
+  const total = Math.max(0, Math.ceil(ms / 1000));
+  const hours = Math.floor(total / 3600);
+  const minutes = Math.floor((total % 3600) / 60);
+  return `${pad(hours)}:${pad(minutes)}:${pad(total % 60)}`;
+};
