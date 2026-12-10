@@ -35,6 +35,7 @@ export type GameBoardProps = {
   initialTimer?: number;
   initialClues?: number;
   initialTimerMultiplier?: number;
+  dailyDate?: string;
 };
 
 const GameBoard = (props: GameBoardProps) => {
