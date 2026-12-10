@@ -55,3 +55,29 @@ export const getMsUntilTomorrow = (now: Date = new Date()): number => {
   const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
   return tomorrow.getTime() - now.getTime();
 };
+
+export type DailySummary = {
+  currentStreak: number;
+  bestStreak: number;
+  totalCompleted: number;
+  bestTime: number;
+};
+
+export const getDailySummary = (
+  completed: { date: string; timeSeconds: number }[],
+  todayKey: string,
+): DailySummary => {
+  const { current, best } = getStreaks(
+    completed.map((day) => day.date),
+    todayKey,
+  );
+
+  const times = completed.map((day) => day.timeSeconds).filter((seconds) => seconds > 0);
+
+  return {
+    currentStreak: current,
+    bestStreak: best,
+    totalCompleted: completed.length,
+    bestTime: times.length > 0 ? Math.min(...times) : 0,
+  };
+};

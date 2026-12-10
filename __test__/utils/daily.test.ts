@@ -2,6 +2,7 @@ import {
   addDays,
   getDailyLevel,
   getDailySeed,
+  getDailySummary,
   getDateKey,
   getMsUntilTomorrow,
   getStreaks,
@@ -88,5 +89,31 @@ describe("getMsUntilTomorrow", () => {
 
   it("handles the last day of the year", () => {
     expect(getMsUntilTomorrow(new Date(2026, 11, 31, 23, 59, 0))).toBe(60 * 1000);
+  });
+});
+
+describe("getDailySummary", () => {
+  it("is empty with no completed days", () => {
+    expect(getDailySummary([], "2026-12-10")).toEqual({
+      currentStreak: 0,
+      bestStreak: 0,
+      totalCompleted: 0,
+      bestTime: 0,
+    });
+  });
+
+  it("combines streaks, total and best time", () => {
+    const completed = [
+      { date: "2026-12-08", timeSeconds: 600 },
+      { date: "2026-12-09", timeSeconds: 420 },
+      { date: "2026-12-10", timeSeconds: 0 }, // 0 never counts as a best time
+    ];
+
+    expect(getDailySummary(completed, "2026-12-10")).toEqual({
+      currentStreak: 3,
+      bestStreak: 3,
+      totalCompleted: 3,
+      bestTime: 420,
+    });
   });
 });
