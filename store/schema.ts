@@ -67,6 +67,24 @@ export const savedGames = sqliteTable("saved_games", {
     .default(sql`(unixepoch())`),
 });
 
+export const dailyChallenges = sqliteTable("daily_challenges", {
+  date: text("date").primaryKey(),
+  level: integer("level").notNull(),
+  status: text("status", { enum: ["in_progress", "completed"] })
+    .notNull()
+    .default("in_progress"),
+  boardState: text("board_state"),
+  solutionState: text("solution_state"),
+  score: integer("score").notNull().default(0),
+  errorCount: integer("error_count").notNull().default(0),
+  timeSeconds: integer("time_seconds").notNull().default(0),
+  remainingClues: integer("remaining_clues").notNull().default(0),
+  completedAt: integer("completed_at", { mode: "timestamp" }),
+  updatedAt: integer("updated_at", { mode: "timestamp" })
+    .notNull()
+    .default(sql`(unixepoch())`),
+});
+
 export type Settings = typeof settings.$inferSelect;
 export type NewSettings = typeof settings.$inferInsert;
 
@@ -81,3 +99,6 @@ export type NewLevelStats = typeof levelStats.$inferInsert;
 
 export type SavedGames = typeof savedGames.$inferSelect;
 export type NewSavedGames = typeof savedGames.$inferInsert;
+
+export type DailyChallenges = typeof dailyChallenges.$inferSelect;
+export type NewDailyChallenges = typeof dailyChallenges.$inferInsert;
