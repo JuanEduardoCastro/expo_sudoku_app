@@ -199,7 +199,7 @@ expo_sudoku_app/
 │
 ├── __test__/                    # Jest unit tests (see Testing section)
 │   ├── components/              # ConfirmationModal, FlyingNumber, LevelBox, LevelStatCard, NumberCell, NumberPad, ScoresByLevel
-│   ├── hooks/                   # useHaptic, useLevel, useLoadSound, useTimer
+│   ├── hooks/                   # useGameBoard, useHaptic, useLevel, useLoadSound, useTimer
 │   ├── store/                   # dbServices
 │   └── utils/                   # formatters, gameLogic
 │
@@ -551,7 +551,7 @@ const { board, selectedCell, highlightedCells, clueCell,
 - Manages full game loop: cell selection, number placement, error tracking, bonuses
 - Validates placement against `solutionBoard` (not board rules)
 - Saves game state on app background via `AppState` listener
-- Detects completed rows/cols/grids/numbers → bonus points + spin animation
+- Detects completed rows/cols/grids/numbers → bonus points + spin animation. All of it runs **in the correct-number branch of `handleClickNumberPad`** (an event, not an effect): module-level pure helpers `getCompletedNumbers(board)` and `getPlacementBonus(board, row, col, newNumbers)` (bonus before × factor), newly completed numbers = old board vs new board; if `checkGame(newBoard)` → `completeGame(score)` (haptic, time bonus, stop timer, spin `ALL_CELLS`, records, `saveCompletedGame`, modal after 950 ms). It can only run once: a full board has no editable cell left. Don't move this logic back into an effect (it ran every second via `timer` and needed refs to avoid repeating itself)
 - Animation triggers all follow the same `{ ..., key: Date.now() }` pattern — a new `key` restarts the animation even when the payload repeats (same number, same cells):
   - `padShake { number, key }` — set on a wrong number → `NumberPad` shakes that button
   - `flight { number, row, col, key }` — set on a correct number → `GameBoard` renders `FlyingNumber`; `clearFlight` is a stable `useCallback` (it's an effect dependency in `FlyingNumber` — a new function per render would restart the flight)
@@ -656,7 +656,7 @@ Individual 9×9 grid cell with Reanimated animations (rotation + scale).
 - Spin: a new `spinKey` waits `FLIGHT_MS` (`withDelay`), then grows to 1.25, spins 360° once (800 ms) and shrinks back. Rotation restarts from 0 inside the animation (`withSequence(withTiming(0, { duration: 0 }), …)`), so it never depends on where the last spin ended. No timers, no global flag — each cell animates itself. The animated style is always applied (identity when idle)
 - `hideValue`: text `opacity: 0` while the flying number is on its way (layout and accessibility label unchanged)
 
-- Thicker borders at 3×3 grid boundaries
+- Grid lines: right/bottom borders in `colors.border` (both modes); 2.8 at 3×3 boundaries (`col`/`row` 2 and 5), 1 elsewhere
 - `highlighted` (row/col/box): faint accent tint; `sameNumber` (cells matching `activeNumber`): stronger tint; `selected`: solid accent, rounded, scaled 1.06 with `SHADOW.medium` (raised look — `GameBoard` also raises the selected row's `zIndex`)
 - Text: givens in `colors.text`, player-placed numbers in accent (light `accentBase`, dark `accentSoft`), selected in `accentLight`. `isGiven = cell.given ?? !cell.editable` (fallback for old saves); the accessibility label says ", given" only when `isGiven`
 
@@ -701,7 +701,7 @@ Toast-style in-app notification, driven by `useNotificationMessageStore`.
 
 #### GradientBackground (`components/shared/GradientBackground.tsx`)
 
-`View` wrapper painting `colors.background` + `colors.backgroundGradient` (`backgroundImage`). Accepts all `ViewProps` plus optional `gradient` override; the `style` prop is applied last. Used by Game, Settings and Stats screens (pass `style={{ flex: 1 }}` for full-screen use).
+`View` wrapper painting `colors.background` + `colors.backgroundGradient` (`backgroundImage`). Accepts all `ViewProps` plus optional `gradient` override; the `style` prop is applied last. Used by Game, Settings and Stats screens (pass `style={{ flex: 1 }}` for full-screen use). Home and Instructions intentionally keep a flat `colors.background` (owner's choice, 2026-12-09).
 
 #### AppText (`components/shared/AppText.tsx`)
 
@@ -888,6 +888,7 @@ Three workflows in `.eas/workflows/`, run on Expo's infrastructure (not GitHub A
 - Every module mock in `__mocks__/` written as `module.exports = {...}` needs `__esModule: true` — otherwise Babel's `import * as X` / default-import interop hands the test a **copy** of the exports, and `jest.spyOn(X, "fn")` replaces the function on the copy while the app code keeps calling the original. `expo_localization.js` (mapped from `expo-localization`) returns an English device; override per test with `jest.spyOn(Localization, "getLocales")`
 - `jest.config.js` `setupFiles` loads `i18n/index.ts`, so components using `t()` render real English text in tests. If a test shows raw keys (`levels.easy.name`) instead of text, i18n wasn't initialized — usually the VS Code Jest extension's watch process was started before a `jest.config.js` change: run "Jest: Stop All Runners" → "Jest: Start All Runners" (or "Developer: Reload Window")
 - The Reanimated mock (`__mocks__/react-native-reanimated.js`) sets `__esModule: true` (otherwise `import Animated from …` gets the whole module and `Animated.View` is undefined); `useSharedValue` supports `.value`, `.get()` and `.set()`; `FadeIn` / `FadeOut` / `LinearTransition` are no-op chainable builders — add new layout animations there when a component uses them. `withTiming` / `withSequence` / `withDelay` are `jest.fn`s returning a plain value, so tests can assert an animation started (`jest.mocked(withDelay)` + `mockClear()`); `useReducedMotion` returns `false`
+- `useGameBoard.test.ts` builds a valid solved board by formula (`((r*3 + ⌊r/3⌋ + c) % 9) + 1`) and chooses the empty cells per test; mocks `dbServices`, `expo-haptics`, `expo-router`; fake timers; one handler call per `act` (handlers read `selectedCell` from the last render); texts asserted via `i18n.t(...)`. Run it after any change to the game loop
 - Runs in CI via `ci-fast.yaml` together with lint and typecheck
 
 **E2E (Maestro):** `npm run test:e2e`

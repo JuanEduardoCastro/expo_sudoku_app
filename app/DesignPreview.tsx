@@ -223,7 +223,7 @@ const DesignPreview = () => {
   return (
     <>
       <Stack.Screen options={{ headerShown: false }} />
-      <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }}>
+      <SafeAreaView style={{ flex: 1, backgroundColor: base.bg }}>
         {/* ── Top bar ── */}
         <View style={[s.topBar, { borderBottomColor: c.border }]}>
           <Pressable onPress={() => router.back()} style={s.backBtn} hitSlop={12}>

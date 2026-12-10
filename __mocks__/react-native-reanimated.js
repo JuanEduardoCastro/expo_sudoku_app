@@ -1,5 +1,3 @@
-const { useReducedMotion } = require("react-native-reanimated");
-
 const mockLayoutAnimation = () => {
   const builder = {};
   const methods = ["duration", "delay", "easing", "springify", "damping"];

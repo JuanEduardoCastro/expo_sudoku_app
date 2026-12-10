@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 
-const useTimer = () => {
-  const [timer, setTimer] = useState<number>(0);
+const useTimer = (initialTimer = 0) => {
+  const [timer, setTimer] = useState<number>(initialTimer);
   const [timerRunning, setTimerRunning] = useState<boolean>(false);
 
   useEffect(() => {

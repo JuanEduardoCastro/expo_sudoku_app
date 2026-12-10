@@ -24,6 +24,56 @@ import useLevel from "./useLevel";
 import useLoadSound from "./useLoadSound";
 import useTimer from "./useTimer";
 
+const ALL_CELLS = new Set(Array.from({ length: 81 }, (_, i) => `${Math.floor(i / 9)},${i % 9}`));
+
+const getCompletedNumbers = (board: Board) => {
+  const counts: Record<number, number> = {};
+  board.forEach((row) =>
+    row.forEach((cell) => {
+      if (cell.value !== null) {
+        counts[cell.value] = (counts[cell.value] ?? 0) + 1;
+      }
+    }),
+  );
+
+  const completed = new Set<number>();
+  for (const [num, count] of Object.entries(counts)) {
+    if (count === 9) completed.add(Number(num));
+  }
+  return completed;
+};
+
+const getPlacementBonus = (board: Board, row: number, col: number, newNumbers: number[]) => {
+  const cells = new Set<string>();
+  let bonus = 0;
+
+  if (checkRow(board, row)) {
+    for (let i = 0; i < 9; i++) cells.add(`${row},${i}`);
+    bonus += ROW_BONUS_MULTIPLAYER;
+  }
+
+  if (checkCol(board, col)) {
+    for (let i = 0; i < 9; i++) cells.add(`${i},${col}`);
+    bonus += COL_BONUS_MULTIPLAYER;
+  }
+
+  if (checkGrid(board, row, col)) {
+    const startRow = Math.floor(row / 3) * 3;
+    const startCol = Math.floor(col / 3) * 3;
+    for (let r = startRow; r < startRow + 3; r++) {
+      for (let c = startCol; c < startCol + 3; c++) cells.add(`${r},${c}`);
+    }
+    bonus += GRID_BONUS_MULTIPLAYER;
+  }
+
+  board.forEach((cellsRow, r) =>
+    cellsRow.forEach((cell, c) => {
+      if (cell.value !== null && newNumbers.includes(cell.value)) cells.add(`${r},${c}`);
+    }),
+  );
+  return { cells, bonus };
+};
+
 const useGameBoard = ({
   generatedBoard,
   solution,
@@ -34,10 +84,6 @@ const useGameBoard = ({
   const { t } = useTranslation();
   const { onClickHapticHeavy, onGameCompleteHaptic, onErrorHaptic } = useHaptic();
   const { playSound } = useLoadSound();
-  // const isMounted = useRef(false);
-  const lastPlacedCell = useRef<CellProps | null>(null);
-  const gameCompletedRef = useRef(false);
-  const prevCompletedNumbers = useRef<Set<number>>(new Set());
   const cluetimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const router = useRouter();
@@ -54,7 +100,8 @@ const useGameBoard = ({
     setSavedGameLevel,
   } = useBoardStore();
 
-  const { timer, setTimer, timerRunning, setTimerRunning, formatTimer, timerMultiply } = useTimer();
+  const { timer, timerRunning, setTimerRunning, formatTimer, timerMultiply } =
+    useTimer(initialTimer);
   const { levelString, clueCount, scoreMultiply } = useLevel(level);
 
   const [remainingClues, setRemainingClues] = useState(initialClues ?? clueCount);
@@ -109,12 +156,6 @@ const useGameBoard = ({
   }, []);
 
   useEffect(() => {
-    if (initialTimer && initialTimer > 0) {
-      setTimer(initialTimer);
-    }
-  }, []);
-
-  useEffect(() => {
     const sub = AppState.addEventListener("change", (nextState) => {
       if (nextState === "background") {
         saveCurrentGame();
@@ -133,153 +174,14 @@ const useGameBoard = ({
     if (!notification.message) return;
     const timeoutId = setTimeout(() => resetNotification(), 2000);
     return () => clearTimeout(timeoutId);
-  }, [notification.message]);
+  }, [notification.message, resetNotification]);
 
   useEffect(() => {
     const raw = scoreMultiply - timerMultiply;
     setFactor(Math.max(1, raw));
-  }, [timerMultiply, scoreMultiply]);
+  }, [timerMultiply, scoreMultiply, setFactor]);
 
-  // useEffect(() => {
-  //   if (!isMounted.current) {
-  //     isMounted.current = true;
-  //     return;
-  //   }
-  //   if (errors === 4) {
-  //     setStreakBrokeModal(true);
-  //   }
-  // }, [errors]);
-
-  const completedNumbers = useMemo(() => {
-    const counts: Record<number, number> = {};
-    board.forEach((row) =>
-      row.forEach((cell) => {
-        if (cell.value !== null) {
-          counts[cell.value] = (counts[cell.value] ?? 0) + 1;
-        }
-      }),
-    );
-    const completed = new Set<number>();
-    for (const [num, count] of Object.entries(counts)) {
-      if (count === 9) completed.add(Number(num));
-    }
-    return completed;
-  }, [board]);
-
-  useEffect(() => {
-    function checkCells() {
-      const cell = lastPlacedCell.current;
-      lastPlacedCell.current = null;
-
-      if (cell !== null) {
-        const rotateSelection = new Set<string>();
-        let bonus = 0;
-
-        if (checkRow(board, cell!.row)) {
-          for (let i = 0; i < 9; i++) {
-            rotateSelection.add(`${cell!.row},${i}`);
-          }
-          bonus += ROW_BONUS_MULTIPLAYER * factor;
-        }
-        if (checkCol(board, cell!.col)) {
-          for (let i = 0; i < 9; i++) {
-            rotateSelection.add(`${i},${cell!.col}`);
-          }
-          bonus += COL_BONUS_MULTIPLAYER * factor;
-        }
-        if (checkGrid(board, cell!.row, cell!.col)) {
-          const startRow = Math.floor(cell!.row / 3) * 3;
-          const startCol = Math.floor(cell!.col / 3) * 3;
-          for (let row = startRow; row < startRow + 3; row++) {
-            for (let col = startCol; col < startCol + 3; col++) {
-              rotateSelection.add(`${row},${col}`);
-            }
-          }
-          bonus += GRID_BONUS_MULTIPLAYER * factor;
-        }
-
-        const newlyCompleted = [...completedNumbers].filter(
-          (num) => !prevCompletedNumbers.current.has(num),
-        );
-
-        for (const num of newlyCompleted) {
-          for (let row = 0; row < 9; row++) {
-            for (let col = 0; col < 9; col++) {
-              if (board[row][col].value === num) {
-                rotateSelection.add(`${row},${col}`);
-              }
-            }
-          }
-        }
-
-        if (rotateSelection.size > 0) {
-          setSpin({ cells: rotateSelection, key: Date.now() });
-        }
-
-        if (bonus > 0) {
-          // setScore(score! + bonus);
-          return score + bonus;
-        }
-      }
-    }
-
-    const bonusScore = checkCells();
-    prevCompletedNumbers.current = new Set(completedNumbers);
-    const scoreAfterBonus = bonusScore ?? score;
-
-    if (bonusScore !== undefined && bonusScore > 0) {
-      setScore(bonusScore);
-    }
-
-    if (checkGame(board) && !gameCompletedRef.current) {
-      gameCompletedRef.current = true;
-      onGameCompleteHaptic();
-      const computed = scoreAfterBonus + Math.floor(timer! * level);
-      setFinalScore(computed);
-      setScore(computed);
-
-      setTimerRunning(false);
-      setSelectedCell(null);
-      setHighlightedCells(new Set());
-
-      const allCells = new Set<string>();
-      for (let r = 0; r < 9; r++) {
-        for (let c = 0; c < 9; c++) {
-          allCells.add(`${r},${c}`);
-        }
-      }
-      setSpin({ cells: allCells, key: Date.now() });
-
-      if (level !== TEST_LEVEL.id) {
-        const prevLevelStats = useGameScoresStore
-          .getState()
-          .scoresByLevels.find((score) => score.level === level);
-        const newScoreRecod = computed > (prevLevelStats?.maxPoints ?? 0);
-        const newTimeRecord =
-          (prevLevelStats?.bestTime ?? 0) === 0 || timer! < (prevLevelStats?.bestTime ?? Infinity);
-        setIsNewScoreRecord(newScoreRecod);
-        setIsNewTimeRecord(newTimeRecord);
-
-        saveCompletedGame({
-          level: level,
-          points: computed,
-          timeSeconds: timer!,
-          errorCount: errors,
-        })
-          .then(() => {
-            __DEV__ && console.log("game saved to database");
-            useGameScoresStore.getState().loadFromDatabase();
-            savedGamesService.delete();
-            setHasSavedGame(false);
-            setSavedGameLevel(null);
-          })
-          .catch((error) => {
-            __DEV__ && console.error("Error saving game:", error);
-          });
-      }
-      setTimeout(() => setGameCompleteModal(true), 950);
-    }
-  }, [board, score, factor, timer, level, completedNumbers]);
+  const completedNumbers = useMemo(() => getCompletedNumbers(board), [board]);
 
   const handleCellPress = (cell: CellProps) => {
     if (!timerRunning) {
@@ -304,15 +206,6 @@ const useGameBoard = ({
     } else {
       setHighlightedCells(new Set());
     }
-    // if (cell.value !== null) {
-    //   setActiveNumber(cell.value);
-    // } else {
-    //   setActiveNumber(null);
-    // }
-    // if (level < 3) {
-    //   setHighlightedCells(calculateHighlightedCells(cell));
-    //   setActiveNumber(null);
-    // }
   };
 
   const calculateHighlightedCells = (cell: CellProps) => {
@@ -347,6 +240,42 @@ const useGameBoard = ({
     return matched;
   };
 
+  const completeGame = (scoreBeforeTime: number) => {
+    onGameCompleteHaptic();
+    const computed = scoreBeforeTime + Math.floor(timer * level);
+    setFinalScore(computed);
+    setScore(computed);
+
+    setTimerRunning(false);
+    setSelectedCell(null);
+    setHighlightedCells(new Set());
+    setSpin({ cells: ALL_CELLS, key: Date.now() });
+
+    if (level !== TEST_LEVEL.id) {
+      const prevLevelStats = useGameScoresStore
+        .getState()
+        .scoresByLevels.find((levelScore) => levelScore.level === level);
+
+      const newScoreRecord = computed > (prevLevelStats?.maxPoints ?? 0);
+      const newTimeRecord =
+        (prevLevelStats?.bestTime ?? 0) === 0 || timer < (prevLevelStats?.bestTime ?? Infinity);
+      setIsNewScoreRecord(newScoreRecord);
+      setIsNewTimeRecord(newTimeRecord);
+      saveCompletedGame({ level, points: computed, timeSeconds: timer, errorCount: errors })
+        .then(() => {
+          __DEV__ && console.log("game saved to database");
+          useGameScoresStore.getState().loadFromDatabase();
+          savedGamesService.delete();
+          setHasSavedGame(false);
+          setSavedGameLevel(null);
+        })
+        .catch((error) => {
+          __DEV__ && console.error("Error saving game:", error);
+        });
+    }
+    setTimeout(() => setGameCompleteModal(true), 950);
+  };
+
   const handleClickNumberPad = (number: number) => {
     setActiveNumber(number);
     if (!selectedCell) {
@@ -373,31 +302,67 @@ const useGameBoard = ({
       if (checkNumberInCell) {
         playSound();
         onClickHapticHeavy();
-        const newBoard = board.map((row, rowIndex) =>
-          row.map((cell, cellIndex) =>
-            rowIndex === selectedCell!.row && cellIndex === selectedCell!.col
+        const { row, col } = selectedCell;
+        const newBoard = board.map((cells, rowIndex) =>
+          cells.map((cell, cellIndex) =>
+            rowIndex === row && cellIndex === col
               ? { ...cell, value: number, editable: false }
               : cell,
           ),
         );
-        lastPlacedCell.current = selectedCell;
 
         setBoard(newBoard);
-        setFlight({ number, row: selectedCell.row, col: selectedCell.col, key: Date.now() });
+        setFlight({ number, row, col, key: Date.now() });
 
         if (cluetimeoutRef.current) {
           clearTimeout(cluetimeoutRef.current);
           cluetimeoutRef.current = null;
         }
         setClueCell(null);
-        setScore(score! + number * factor);
 
-        const placeCell = newBoard[selectedCell.row][selectedCell.col];
+        const newNumbers = [...getCompletedNumbers(newBoard)].filter(
+          (num) => !completedNumbers.has(num),
+        );
+        const { cells, bonus } = getPlacementBonus(newBoard, row, col, newNumbers);
+        if (cells.size > 0) setSpin({ cells, key: Date.now() });
 
+        const newScore = score + number * factor + bonus * factor;
+        setScore(newScore);
+
+        const placeCell = newBoard[row][col];
         setSelectedCell(placeCell);
         setActiveNumber(number);
         setHighlightedCells(calculateSameNumberCells(placeCell, newBoard));
-        // setHighlightedCells(new Set());
+
+        if (checkGame(newBoard)) completeGame(newScore);
+
+        // playSound();
+        // onClickHapticHeavy();
+        // const newBoard = board.map((row, rowIndex) =>
+        //   row.map((cell, cellIndex) =>
+        //     rowIndex === selectedCell!.row && cellIndex === selectedCell!.col
+        //       ? { ...cell, value: number, editable: false }
+        //       : cell,
+        //   ),
+        // );
+        // lastPlacedCell.current = selectedCell;
+
+        // setBoard(newBoard);
+        // setFlight({ number, row: selectedCell.row, col: selectedCell.col, key: Date.now() });
+
+        // if (cluetimeoutRef.current) {
+        //   clearTimeout(cluetimeoutRef.current);
+        //   cluetimeoutRef.current = null;
+        // }
+        // setClueCell(null);
+        // setScore(score! + number * factor);
+
+        // const placeCell = newBoard[selectedCell.row][selectedCell.col];
+
+        // setSelectedCell(placeCell);
+        // setActiveNumber(number);
+        // setHighlightedCells(calculateSameNumberCells(placeCell, newBoard));
+        // // setHighlightedCells(new Set());
       } else {
         setErrorCell({ row: selectedCell.row, col: selectedCell.col });
         setPadShake({ number, key: Date.now() });

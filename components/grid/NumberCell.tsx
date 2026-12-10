@@ -112,27 +112,14 @@ const NumberCell = ({
           transform: [{ scale: 1.06 }],
           zIndex: 1,
           ...SHADOW.medium,
-          // borderWidth: 3,
-          // borderColor: colors.border,
         },
-        cell.col === 2 || cell.col === 5
-          ? {
-              borderRightWidth: 2.8,
-              borderRightColor: colorMode === "dark" ? colors.border : colors.lightgray + 30,
-            }
-          : {
-              borderRightWidth: 1,
-              borderRightColor: colorMode === "dark" ? colors.border : colors.lightgray + 30,
-            },
-        cell.row === 2 || cell.row === 5
-          ? {
-              borderBottomWidth: 2.8,
-              borderBottomColor: colorMode === "dark" ? colors.border : colors.lightgray + 30,
-            }
-          : {
-              borderBottomWidth: 1,
-              borderBottomColor: colorMode === "dark" ? colors.border : colors.lightgray + 30,
-            },
+        {
+          borderRightWidth: cell.col === 2 || cell.col === 5 ? 2.8 : 1,
+          borderBottomWidth: cell.row === 2 || cell.row === 5 ? 2.8 : 1,
+          borderRightColor: colors.border,
+          borderBottomColor: colors.border,
+        },
+
         isError && { backgroundColor: colors.danger + 75 },
       ]}
       onPress={() => onPress(cell)}
