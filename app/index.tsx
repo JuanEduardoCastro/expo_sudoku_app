@@ -1,3 +1,4 @@
+import DailyCard from "@/components/DailyCard";
 import LevelBox from "@/components/levels/LevelBox";
 import AppText from "@/components/shared/AppText";
 import ButtonNav from "@/components/shared/ButtonNav";
@@ -88,7 +89,9 @@ const Index = () => {
         <AppText style={styles.titleText}>SUDOKU</AppText>
         <AppText style={styles.titleSubtex}>{t("home.tagline")}</AppText>
       </View>
-      <View style={{ height: verticalScale(36) }} />
+      <View style={{ height: verticalScale(28) }} />
+      <DailyCard />
+      <View style={{ height: verticalScale(22) }} />
       <AppText style={styles.sectionLabel}>{t("home.chooseLevel")}</AppText>
       <View style={{ height: verticalScale(12) }} />
       <LevelBox
