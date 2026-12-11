@@ -5,10 +5,12 @@ import {
   checkGame,
   checkGrid,
   checkRow,
+  countSolutions,
   generatesBoard,
   isValid,
   pickStartingNumber,
 } from "@/utils/gameLogic";
+import { createSeededRandom } from "@/utils/random";
 
 const createEmptyBoard = (): Board =>
   Array.from({ length: 9 }, (_, row) =>
@@ -198,5 +200,37 @@ describe("pickStartingNumber", () => {
     board[0][1].value = 8;
     expect(pickStartingNumber(board, () => 0)).toBe(3);
     expect(pickStartingNumber(board, () => 0.99)).toBe(8);
+  });
+});
+
+describe("generatesBoard with a seeded random", () => {
+  const SEED = "daily-v1-2026-01-01";
+
+  it("generates the same board for the same seed", () => {
+    const first = generatesBoard(0.6, createSeededRandom(SEED));
+    const second = generatesBoard(0.6, createSeededRandom(SEED));
+
+    expect(second).toEqual(first);
+  });
+
+  it("generates different boards for different seeds", () => {
+    const first = generatesBoard(0.6, createSeededRandom(SEED));
+    const second = generatesBoard(0.6, createSeededRandom("daily-v1-2026-01-02"));
+
+    expect(second.solution).not.toEqual(first.solution);
+  });
+
+  it("keeps a unique solution", () => {
+    const { board } = generatesBoard(0.6, createSeededRandom(SEED));
+    const copy: Board = board.map((row) => row.map((cell) => ({ ...cell })));
+
+    expect(countSolutions(copy)).toBe(1);
+  });
+
+  it("produces the known board for a fixed seed", () => {
+    const { board, solution } = generatesBoard(0.6, createSeededRandom(SEED));
+
+    expect(solution[0].map((cell) => cell.value)).toEqual([8, 1, 6, 9, 7, 3, 4, 5, 2]);
+    expect(board[0].map((cell) => cell.value)).toEqual([null, 1, null, null, 7, null, 4, 5, 2]);
   });
 });

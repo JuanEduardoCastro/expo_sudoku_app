@@ -11,25 +11,25 @@ const createBoard = (): Board => {
   );
 };
 
-function solvedBoard(board: Board, row = 0, col = 0): boolean {
+function solvedBoard(board: Board, row = 0, col = 0, random: () => number = Math.random): boolean {
   if (row === 9) {
     return true;
   }
 
   if (col === 9) {
-    return solvedBoard(board, row + 1, 0);
+    return solvedBoard(board, row + 1, 0, random);
   }
 
   if (board[row]?.[col]?.value !== null) {
-    return solvedBoard(board, row, col + 1);
+    return solvedBoard(board, row, col + 1, random);
   }
 
-  const numbers = shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9]);
+  const numbers = shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9], random);
   for (const num of numbers) {
     if (isValid(board, row, col, num)) {
       board[row][col].value = num;
       board[row][col].editable = false;
-      if (solvedBoard(board, row, col + 1)) {
+      if (solvedBoard(board, row, col + 1, random)) {
         return true;
       }
       board[row][col].value = null;
@@ -77,9 +77,9 @@ export function isValid(board: Board, row: number, col: number, num: number): bo
   return true;
 }
 
-const shuffle = (array: number[]) => {
+const shuffle = <T>(array: T[], random: () => number = Math.random): T[] => {
   for (let i = array.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
+    const j = Math.floor(random() * (i + 1));
     [array[i], array[j]] = [array[j]!, array[i]!];
   }
 
@@ -91,9 +91,12 @@ export type GeneratesBoard = {
   solution: Board;
 };
 
-export const generatesBoard = (difficulty: number): GeneratesBoard => {
+export const generatesBoard = (
+  difficulty: number,
+  random: () => number = Math.random,
+): GeneratesBoard => {
   const board = createBoard();
-  solvedBoard(board);
+  solvedBoard(board, 0, 0, random);
 
   const solution: Board = JSON.parse(JSON.stringify(board));
 
@@ -106,7 +109,7 @@ export const generatesBoard = (difficulty: number): GeneratesBoard => {
       positions.push([row, col]);
     }
   }
-  shuffle(positions as unknown as number[]);
+  shuffle(positions, random);
 
   let removedCells = 0;
 

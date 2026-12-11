@@ -8,7 +8,7 @@ A feature-rich Sudoku mobile application built with React Native and Expo SDK 58
 **Platform:** iOS (minimum 16.4), Android, Web
 **Bundle ID (iOS):** com.juancastro.sudokuapp
 **Package (Android):** com.juancastro.sudokuapp
-**Documentation Updated:** 2026-12-09
+**Documentation Updated:** 2026-12-11
 
 ---
 
@@ -111,7 +111,8 @@ expo_sudoku_app/
 ├── app/                          # Screens (Expo Router)
 │   ├── _layout.tsx              # Root layout, DB init, providers
 │   ├── index.tsx                # Home/Welcome screen
-│   ├── Game.tsx                 # Main game screen
+│   ├── Game.tsx                 # Game route: guard + LevelGame / DailyGame (?level=N | ?daily=YYYY-MM-DD)
+│   ├── Daily.tsx                # Daily challenge screen (streaks, play/continue/result, countdown)
 │   ├── Stats.tsx                # Statistics screen
 │   ├── Settings.tsx             # Settings screen
 │   ├── Instructions.tsx         # Game instructions screen
@@ -139,12 +140,14 @@ expo_sudoku_app/
 │   │   ├── GlobalStatsCard.tsx  # Individual global stat card
 │   │   ├── ScoresByLevel.tsx    # Per-level stats list
 │   │   └── LevelStatCard.tsx    # Expandable per-level stat card
-│   └── levels/
-│       └── LevelBox.tsx         # Level selector on Home screen
+│   ├── levels/
+│   │   └── LevelBox.tsx         # Level selector on Home screen
+│   └── daily/
+│       └── DailyCard.tsx        # "Daily challenge" card on Home (above the levels)
 │
 ├── store/                       # State management & database
-│   ├── store_zustand.ts         # Zustand stores (3 stores)
-│   ├── schema.ts                # Drizzle ORM table schema (5 tables)
+│   ├── store_zustand.ts         # Zustand stores (4 stores)
+│   ├── schema.ts                # Drizzle ORM table schema (6 tables)
 │   ├── dbServices.ts            # Database service layer
 │   └── types.ts                 # Store type definitions
 │
@@ -177,7 +180,9 @@ expo_sudoku_app/
 │
 ├── utils/
 │   ├── gameLogic.ts             # Sudoku board gen & validation algorithms
-│   ├── formatters.ts            # formatSeconds(), formatNumber() — follow the app language
+│   ├── random.ts                # Seeded PRNG (FNV-1a hashSeed + mulberry32)
+│   ├── daily.ts                 # Daily challenge: date keys, weekday level, seed, streaks, summary
+│   ├── formatters.ts            # formatSeconds(), formatNumber(), formatDateKey(), formatCountdown() — follow the app language
 │   ├── migrateSettings.ts       # One-time AsyncStorage → SQLite migration
 │   ├── databaseBackup.ts        # Export/share DB as JSON backup
 │   └── declarations.d.ts        # Module type declarations
@@ -198,10 +203,11 @@ expo_sudoku_app/
 │   └── app-terms-&-conditions.html # Terms & conditions
 │
 ├── __test__/                    # Jest unit tests (see Testing section)
-│   ├── components/              # ConfirmationModal, FlyingNumber, LevelBox, LevelStatCard, NumberCell, NumberPad, ScoresByLevel
+│   ├── components/              # ConfirmationModal, DailyCard, FlyingNumber, LevelBox, LevelStatCard, NumberCell, NumberPad, ScoresByLevel
 │   ├── hooks/                   # useGameBoard, useHaptic, useLevel, useLoadSound, useTimer
-│   ├── store/                   # dbServices
-│   └── utils/                   # formatters, gameLogic
+│   ├── i18n/                    # i18n
+│   ├── store/                   # dbServices, dailyStore
+│   └── utils/                   # daily, formatters, gameLogic, random
 │
 ├── __mocks__/                   # Jest module mocks: useStyles, ColorModeContext, expo_audio, reanimated
 │
@@ -246,6 +252,18 @@ expo_sudoku_app/
 - **Cell Selection:** Any cell (filled or empty) can be selected; filled cells cannot be changed; selecting a filled cell highlights all other cells on the board with the same number; empty cells highlight row/col/3×3 grid on levels 1–2 only; pressing a number pad button while a non-editable cell is selected deselects the cell, highlights all cells with that number, and shows "Select an empty cell first"
 - **Accessibility:** `accessibilityLabel`, `accessibilityHint`, `accessibilityRole` on all interactive elements
 
+### Daily Challenge (Phase 1, 2026-12)
+
+- **Same board for everyone each day:** seed `"daily-v1-" + dateKey` → `createSeededRandom` → `generatesBoard(difficulty, random)`. `dateKey` = `"YYYY-MM-DD"` from the device's **local** date (`getDateKey`); calendar math (`addDays`, weekday) in UTC so DST never shifts a day
+- **`DAILY_GENERATOR_VERSION`** (`utils/daily.ts`): any change to `generatesBoard` / `solvedBoard` / `shuffle` / `random.ts` changes every daily board → bump it (players on different app versions would get different boards for the same day). Golden-value tests in `random.test` / `gameLogic.test` fail on purpose when the algorithm changes
+- **Difficulty by weekday** (`getDailyLevel`): Mon–Tue Easy, Wed–Thu Medium, Fri–Sat Hard, Sun Expert. The daily ignores level locks
+- **Own save slot:** one `daily_challenges` row per played day (resume the same day); never touches the normal "Continue" game (`savedGames`)
+- **Separate stats:** completing the daily does **not** call `saveCompletedGame` (no global/level stats, no level records, no level-streak modal). Daily stats = current / best streak (from completed dates — `getStreaks`; current is alive while the last completion is today or yesterday), days completed, best time (`getDailySummary`; 0 never counts as a time)
+- **After finishing:** result + countdown to local midnight, no replay
+- **Flow:** Home `DailyCard` → `/Daily` → Play/Continue → `/Game?daily=<today>` → back / finish → `/Daily` (re-reads on focus). Only **today's** key is accepted; any other date or a completed day redirects to `/Daily`
+- **Daily look on the board:** the header pill is solid accent "📅 Daily · <date>" (level games: tinted level pill); the dot keeps the level color
+- Accepted edge cases: device clock decides the day (offline app); a game open at midnight finishes for the day it started; an unfinished daily from a past day can't be resumed (its row stays `in_progress` and doesn't count)
+
 ### Statistics & Scoring
 
 - **Global Stats:** Total games, max points, perfect games, good games, completed games, total play time
@@ -284,6 +302,7 @@ RootLayout (_layout.tsx)
     └── ColorModeProvider
          ↓
     Home Screen (index.tsx)
+         ├── DailyCard → Daily → Game (?daily=today)
          ├── Level selection (LevelBox)
          ├── → Stats, Settings, Instructions
          └── → Game (with ?level=N param)
@@ -311,7 +330,7 @@ const createStyles = (colors: TColors) =>
 
 ## State Management
 
-Three Zustand stores in `store/store_zustand.ts`:
+Four Zustand stores in `store/store_zustand.ts`:
 
 ### useBoardStore
 
@@ -331,6 +350,22 @@ Current game state.
 ```
 
 **Location:** `store/store_zustand.ts`
+
+### useDailyStore
+
+Today's daily challenge (Phase 1).
+
+```typescript
+{
+  todayKey: string,                 // "YYYY-MM-DD", local date
+  today: DailyChallenges | null,    // today's row (null = not played yet)
+  summary: DailySummary,            // { currentStreak, bestStreak, totalCompleted, bestTime }
+
+  loadDaily()  // re-reads getDateKey() → today's row + completed rows → getDailySummary
+}
+```
+
+`loadDaily()` runs in `initializeDB` (after `loadFromDatabase`), on focus of `/Daily` and of Home's `DailyCard` (`useFocusEffect`), after a daily is completed and when leaving a daily game. It re-reads the date every time, so a new day is picked up without restarting the app.
 
 ### useNotificationMessageStore
 
@@ -367,7 +402,8 @@ Player statistics and historical scores.
 | Route            | File                    | Description                        |
 | ---------------- | ----------------------- | ---------------------------------- |
 | `/`              | `app/index.tsx`         | Home/Welcome screen                |
-| `/Game`          | `app/Game.tsx`          | Game screen (`?level=N`)           |
+| `/Game`          | `app/Game.tsx`          | Game screen (`?level=N`, `?level=N&resume=true`, `?daily=YYYY-MM-DD`) |
+| `/Daily`         | `app/Daily.tsx`         | Daily challenge screen             |
 | `/Stats`         | `app/Stats.tsx`         | Statistics screen                  |
 | `/Settings`      | `app/Settings.tsx`      | Settings screen + version display (+ `__DEV__`-only "Test Sentry error" button) |
 | `/Instructions`  | `app/Instructions.tsx`  | Game instructions                  |
@@ -382,6 +418,16 @@ router.push(`/Game?level=${level}`);
 const { level } = useLocalSearchParams();
 ```
 
+**`app/Game.tsx` structure:** the default export `Game` is a **route guard** (`useLocalSearchParams<{ level?; resume?; daily? }>`):
+
+- `?daily=` → `<DailyGame date>` only if it equals `getDateKey()`, else `<Redirect href="/Daily">`
+- `?level=N` locked (`isLevelLocked`) and not `resume` → `<Redirect href="/">` — deep links can't bypass the level lock
+- otherwise `<LevelGame>` (new or resumed level game)
+
+`DailyGame` loads `dailyService.get(date)` in an effect (with a `cancelled` flag): completed → `/Daily`; in progress → resume score / errors / board / timer / clues; none → generate the seeded board. Both render `GameBoard` inside `GameShell` (shared container + styles); `DailyGame` passes `dailyDate`. `CellProps` / `Board` types stay exported from `Game.tsx`.
+
+**Deep links** (scheme `exposudokuapp`, from `app.json`): every route is reachable, e.g. `exposudokuapp://Daily`, `exposudokuapp://Game?daily=2026-12-11`. Test on the simulator with `xcrun simctl openurl booted "<url>"`. Typed routes: `<Redirect href="/X">` only compiles once `app/X.tsx` exists and the dev server has regenerated the route types.
+
 ---
 
 ## Database
@@ -391,15 +437,18 @@ const { level } = useLocalSearchParams();
 - **Expo SQLite** + **Drizzle ORM** — all persistent data stored locally
 - **drizzle.config.ts:** schema `./store/schema.ts`, output `./drizzle`, dialect `sqlite`, driver `expo`
 
-### Schema (`store/schema.ts`) — 5 Tables
+### Schema (`store/schema.ts`) — 6 Tables
 
-| Table         | Purpose                                    |
-| ------------- | ------------------------------------------ |
-| `settings`    | Key-value settings (colorMode, vibEnabled) |
-| `gameScores`  | One row per completed game                 |
-| `globalStats` | Single aggregate row (id=1)                |
-| `levelStats`  | 4 rows, one per difficulty                 |
-| `savedGames`  | Optional in-progress game save/resume      |
+| Table             | Purpose                                    |
+| ----------------- | ------------------------------------------ |
+| `settings`        | Key-value settings (colorMode, vibEnabled) |
+| `gameScores`      | One row per completed game                 |
+| `globalStats`     | Single aggregate row (id=1)                |
+| `levelStats`      | 4 rows, one per difficulty                 |
+| `savedGames`      | Optional in-progress game save/resume      |
+| `dailyChallenges` | One row per played daily (migration `0002_daily_challenges`) |
+
+**dailyChallenges columns:** date (text PK, `"YYYY-MM-DD"`), level, status (`in_progress` / `completed`, default `in_progress` — the `enum` option is a TypeScript-only union, not a DB check), boardState, solutionState (both nullable — cleared on completion), score, errorCount, timeSeconds, remainingClues (default 0), completedAt (nullable), updatedAt
 
 **gameScores columns:** id, level, points, timeSeconds, errorCount, isPerfect, isGood, lostStreak, completedAt
 
@@ -416,6 +465,9 @@ const { level } = useLocalSearchParams();
 | `globalStatsService` | get(), update(), incrementAfterGame()                   |
 | `levelStatsService`  | getAll(), getByLevel(), update(), incrementAfterGame()  |
 | `savedGamesService`  | save(), load(), delete(), exists()                      |
+| `dailyService`       | get(date), saveProgress(progress), complete(result), getCompleted() |
+
+`dailyService.saveProgress` upserts (`onConflictDoUpdate` on `date`) and does nothing for a completed day; `complete` upserts `status: "completed"` with the final score / errors / time, sets `completedAt` and nulls the board/solution. `clearAllData()` also deletes `dailyChallenges`.
 
 **`saveCompletedGame()`** — atomic helper: creates game record, updates global + level stats, calculates isPerfect (errors=0), isGood (errors≤3), lostStreak (errors>3).
 
@@ -428,6 +480,7 @@ async function initializeDB(db) {
   await migrate(db, migrations); // run Drizzle migrations
   await seedInitialData(db); // insert 4 levelStats rows + 1 globalStats row
   await loadFromDatabase(); // populate Zustand from DB
+  await useDailyStore.getState().loadDaily(); // today's daily row + daily summary
 }
 ```
 
@@ -439,7 +492,7 @@ English + Spanish with i18next. All user-facing text is translated (Stage 3, 202
 
 Spanish style: neutral Latin American — informal `tú` imperatives ("Completa", "Toca"), simple past ("Perdiste", "usaste"), level names after "nivel" to avoid gender agreement ("el nivel Difícil"), gender-neutral phrasing ("Te damos la bienvenida"). Exception: Settings is "Ajustes" (owner's choice).
 
-Translation sections in `en.ts` / `es.ts`: `common`, `settings`, `errorBoundary`, `levels`, `levelBox`, `instructions`, `home`, `game`, `finished` (game-complete modal), `cell` / `pad` (accessibility), `stats`, `units`.
+Translation sections in `en.ts` / `es.ts`: `common`, `settings`, `errorBoundary`, `levels`, `levelBox`, `instructions`, `home`, `game`, `finished` (game-complete modal), `daily` (Daily screen, Home card, board pill), `cell` / `pad` (accessibility), `stats`, `units`.
 
 - **Init:** `import "@/i18n"` at the top of `app/_layout.tsx` initializes i18next synchronously (`initAsync: false`, bundled resources) in `getDeviceLanguage()` — the first device language (in the user's preference order, by `languageCode`, not `languageRegionCode`) that is in `SUPPORTED_LANGUAGES`, else `"en"`
 - **Persisted choice:** `initializeDB` calls `loadStoredLanguage()` after `loadFromDatabase()` (`settingsService` key `language`; unknown values ignored). `SQLiteProvider` renders children only after `onInit`, so there's no English flash. `setAppLanguage(lang)` = `changeLanguage` + save
@@ -493,9 +546,10 @@ const { colorMode, colors, toggleColorMode } = useColorMode();
 
 | Function         | Signature                                  | Description                                                |
 | ---------------- | ------------------------------------------ | ---------------------------------------------------------- |
-| `generatesBoard` | `(difficulty: number) → {board, solution}` | Creates puzzle + solution; removes `difficulty × 81` cells; marks remaining filled cells `given: true` |
+| `generatesBoard` | `(difficulty: number, random = Math.random) → {board, solution}` | Creates puzzle + solution; removes `difficulty × 81` cells; marks remaining filled cells `given: true`. Pass a seeded `random` for a deterministic board (daily) |
+| `shuffle`        | `<T>(array, random = Math.random) → T[]`   | Fisher–Yates with injectable RNG                           |
 | `pickStartingNumber` | `(board, random = Math.random) → number \| null` | Random number to pre-select on a new board (`random` injectable for tests) |
-| `solvedBoard`    | `(board, row=0, col=0) → boolean`          | Recursive backtracking solver with shuffled number order   |
+| `solvedBoard`    | `(board, row=0, col=0, random = Math.random) → boolean` | Recursive backtracking solver with shuffled number order; every recursive call must pass `random` on (or the seeded board stops being deterministic) |
 | `isValid`        | `(board, row, col, num) → boolean`         | Validates row + col + 3×3 grid                             |
 | `checkGame`      | `(board) → boolean`                        | Returns true when all cells are non-null                   |
 | `checkRow`       | `(board, row, num?) → boolean`             | False if num found in row                                  |
@@ -565,6 +619,8 @@ const { board, selectedCell, highlightedCells, clueCell,
 - Non-editable cells can be selected for reference; pressing a number pad button while one is selected deselects it, sets `activeNumber` to the pressed number (highlighting matching cells), and shows "Select an empty cell first"
 - Streak-broke modal fires exactly once at `errors === 4`, opened directly in the wrong-number branch of `handleClickNumberPad` (not from an effect — `react-hooks/set-state-in-effect`); subsequent errors only trigger the "Invalid number" notification. A resumed game never re-opens it (nothing runs on mount)
 - Android hardware/gesture back is blocked on the board (`BackHandler` returning `true`); iOS swipe-back is off via `gestureEnabled: false` on the `Game` screen in `_layout.tsx`. The only way out is the in-app back button (`handleGoBackAndSaveCurrent` → save + `router.back()`)
+- **Daily mode** = the optional `dailyDate` prop is set (no `mode` union). Then: `saveCurrentGame` writes `dailyService.saveProgress` instead of `savedGamesService.save`; `completeGame` calls `dailyService.complete` + `useDailyStore.getState().loadDaily()` instead of `saveCompletedGame` (no level records); no level-streak modal at 4 errors; leaving reloads the daily store instead of setting `hasSavedGame`
+- `saveCurrentGame` returns early on a full board (`checkGame`) — backgrounding the app during the completion modal used to save a finished game as resumable
 - The board store (`score`, `errors`, `factor`) is **not** reset on exit (it caused a visible flash to 0 before navigating). Instead every entry sets it: `Game.tsx` calls `resetBoard()` for a new game, resume loads score/errors from the saved game, and `factor` is recalculated on mount
 
 ### useHaptic (`hooks/useHaptic.tsx`)
@@ -629,7 +685,9 @@ const { playSound, soundEnabled, setSoundEnabled } = useLoadSound();
 
 Presentational component — all logic delegated to `useGameBoard` hook.
 
-**Props:** `{ generatedBoard, solution, level, initialTimer?, initialClues?, initialTimerMultiplier? }`
+**Props:** `{ generatedBoard, solution, level, initialTimer?, initialClues?, initialTimerMultiplier?, dailyDate? }`
+
+- Header pill: level games → tinted pill with the level name; daily (`dailyDate`) → solid `accentBase` pill "📅 Daily · <date>" (`daily.pill` + `formatDateKey`), `numberOfLines={1} adjustsFontSizeToFit`. The dot is the level color in both
 
 - Renders board grid, score card, number pad, clue row, modals
 - Consumes everything from `useGameBoard(props)`
@@ -743,6 +801,14 @@ Controlled expandable card with colored left bar.
 Pressable level cards on home screen. Maps over `getLevels(SCHEMES)`.
 Navigates to `/Game?level=N` with haptic feedback.
 
+#### DailyCard (`components/daily/DailyCard.tsx`)
+
+Home card above "Choose your level" → `/Daily`. Same size/padding as the level cards, but an `accentBase` border (1.5) and a 📅 icon. Shows `formatDateKey(todayKey) · <level>`, the state line (`daily.statePlay` / `stateInProgress` / `stateDone`) and "🔥 N" only when the current streak ≥ 1. Calls `loadDaily()` in `useFocusEffect` (Home stays mounted under other screens).
+
+### Daily screen (`app/Daily.tsx`)
+
+Date + weekday level card, 🔥 current / best streak tiles, then: not played → **Play**, in progress → **Continue** (both `/Game?daily=<todayKey>`), completed → today's result (score / time / errors, reusing `finished.*`) + `Countdown`. Bottom tiles: days completed, best time ("—" when none). `loadDaily()` on focus. `Countdown` is its own component (a 1 s interval re-renders only that text; `setState` inside the interval callback, not the effect body) and calls `loadDaily` when the date key changes at midnight.
+
 ---
 
 ## Constants
@@ -772,6 +838,16 @@ Exports: `isValid`, `generatesBoard`, `checkGame`, `checkRow`, `checkCol`, `chec
 
 - `formatSeconds(seconds)` — `"MM:SS m"` under 1 hour, `"HH:MM h"` under 1 day, `"DD d\nHH:MM h"` from 1 day up (used for total play time). Unit letters come from `units.*` (`m` / `h` / `d` in both languages — Spanish `m` is the owner's choice, it fits the Stats tiles). Build multi-line results from parts joined with `\n` — never break a line inside a template literal (the break and indentation become part of the text)
 - `formatNumber(value)` — `Intl.NumberFormat(i18n.language, { maximumFractionDigits: 2 })`: `12,345` (en) / `12.345` (es). Spanish CLDR doesn't group 4-digit numbers (`1200`), which is correct
+- `formatDateKey(key)` — `"2026-12-10"` → `"Thu, Dec 10"` / `"jue, 10 dic"` (`Intl.DateTimeFormat`, built and formatted in UTC so the time zone can't shift the day; callers capitalize with `textTransform`)
+- `formatCountdown(ms)` — `"HH:MM:SS"`, rounded up, never below `00:00:00`
+
+### random.ts
+
+- `hashSeed(text)` — FNV-1a 32-bit string hash; `mulberry32(seed)` — PRNG returning `[0, 1)`; `createSeededRandom(text)` = both. Pure 32-bit integer math (`Math.imul`, `>>> 0`) → identical sequence on every JS engine
+
+### daily.ts
+
+- `getDateKey(date = new Date())` (local parts), `addDays(key, n)` (UTC), `getDailySeed(key)` / `getDailyRandom(key)`, `getDailyLevel(key)` (`LEVEL_BY_WEEKDAY`), `getStreaks(completedKeys, todayKey)` → `{ current, best }` (duplicates/order ignored), `getMsUntilTomorrow(now)`, `getDailySummary(completed, todayKey)` → `DailySummary`. All pure → fully unit-tested in `daily.test.ts`
 - Both read `i18n` directly (plain functions, no hooks); their callers use `useTranslation`, so they re-render and re-format on a language change
 
 ### migrateSettings.ts
@@ -888,7 +964,8 @@ Three workflows in `.eas/workflows/`, run on Expo's infrastructure (not GitHub A
 - Every module mock in `__mocks__/` written as `module.exports = {...}` needs `__esModule: true` — otherwise Babel's `import * as X` / default-import interop hands the test a **copy** of the exports, and `jest.spyOn(X, "fn")` replaces the function on the copy while the app code keeps calling the original. `expo_localization.js` (mapped from `expo-localization`) returns an English device; override per test with `jest.spyOn(Localization, "getLocales")`
 - `jest.config.js` `setupFiles` loads `i18n/index.ts`, so components using `t()` render real English text in tests. If a test shows raw keys (`levels.easy.name`) instead of text, i18n wasn't initialized — usually the VS Code Jest extension's watch process was started before a `jest.config.js` change: run "Jest: Stop All Runners" → "Jest: Start All Runners" (or "Developer: Reload Window")
 - The Reanimated mock (`__mocks__/react-native-reanimated.js`) sets `__esModule: true` (otherwise `import Animated from …` gets the whole module and `Animated.View` is undefined); `useSharedValue` supports `.value`, `.get()` and `.set()`; `FadeIn` / `FadeOut` / `LinearTransition` are no-op chainable builders — add new layout animations there when a component uses them. `withTiming` / `withSequence` / `withDelay` are `jest.fn`s returning a plain value, so tests can assert an animation started (`jest.mocked(withDelay)` + `mockClear()`); `useReducedMotion` returns `false`
-- `useGameBoard.test.ts` builds a valid solved board by formula (`((r*3 + ⌊r/3⌋ + c) % 9) + 1`) and chooses the empty cells per test; mocks `dbServices`, `expo-haptics`, `expo-router`; fake timers; one handler call per `act` (handlers read `selectedCell` from the last render); texts asserted via `i18n.t(...)`. Run it after any change to the game loop
+- `useGameBoard.test.ts` builds a valid solved board by formula (`((r*3 + ⌊r/3⌋ + c) % 9) + 1`) and chooses the empty cells per test; mocks `dbServices`, `expo-haptics`, `expo-router`; fake timers; one handler call per `act` (handlers read `selectedCell` from the last render); texts asserted via `i18n.t(...)`. Run it after any change to the game loop. Daily mode: pass `{ dailyDate }` in the helper's `extraProps`; `dailyService` is mocked and `useDailyStore.setState({ loadDaily: jest.fn()... })` stubs the store action
+- Daily: `random.test` / `gameLogic.test` pin **golden values** of the seeded generator (an intended algorithm change must update them **and** bump `DAILY_GENERATOR_VERSION`); `daily.test` uses fixed date keys (no fake clock needed); `dailyStore.test` mocks `dailyService`; `DailyCard.test` mocks the store object and `useFocusEffect` (no DB)
 - Runs in CI via `ci-fast.yaml` together with lint and typecheck
 
 **E2E (Maestro):** `npm run test:e2e`
@@ -905,11 +982,10 @@ Three workflows in `.eas/workflows/`, run on Expo's infrastructure (not GitHub A
 ### Drizzle Migrations
 
 ```bash
-npx drizzle-kit generate    # generate migration files from schema
-npx drizzle-kit migrate     # apply migrations
+npx drizzle-kit generate --name <what_changed>   # writes drizzle/NNNN_<name>.sql + meta snapshot, updates _journal.json and migrations.js
 ```
 
-Migrations auto-run at app startup via `initializeDB()`.
+Migrations auto-run at app startup via `initializeDB()` (no `drizzle-kit migrate`, no new dev build). Always pass `--name` (otherwise drizzle-kit picks a random name like `0000_cute_excalibur`). Never edit, rename or delete a shipped migration — schema changes always go in a new one. Before committing, check the generated SQL (`git status drizzle/` — `git diff` doesn't show new files) touches only what you meant.
 
 ### Type Safety
 

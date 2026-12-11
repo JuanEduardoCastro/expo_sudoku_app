@@ -8,9 +8,10 @@ import {
   GRID_BONUS_MULTIPLAYER,
   ROW_BONUS_MULTIPLAYER,
 } from "@/constants/scoring";
-import { saveCompletedGame, savedGamesService } from "@/store/dbServices";
+import { dailyService, saveCompletedGame, savedGamesService } from "@/store/dbServices";
 import {
   useBoardStore,
+  useDailyStore,
   useGameScoresStore,
   useNotificationMessageStore,
 } from "@/store/store_zustand";
@@ -80,6 +81,7 @@ const useGameBoard = ({
   level,
   initialTimer,
   initialClues,
+  dailyDate,
 }: GameBoardProps) => {
   const { t } = useTranslation();
   const { onClickHapticHeavy, onGameCompleteHaptic, onErrorHaptic } = useHaptic();
@@ -136,6 +138,22 @@ const useGameBoard = ({
   const solutionBoard = solution;
 
   const saveCurrentGame = useCallback(async () => {
+    if (checkGame(board)) return;
+
+    if (dailyDate) {
+      await dailyService.saveProgress({
+        date: dailyDate,
+        level,
+        boardState: JSON.stringify(board),
+        solutionState: JSON.stringify(solutionBoard),
+        score,
+        errorCount: errors,
+        timeSeconds: timer,
+        remainingClues,
+      });
+      return;
+    }
+
     await savedGamesService.save({
       level,
       boardState: JSON.stringify(board),
@@ -145,7 +163,7 @@ const useGameBoard = ({
       elapsedTime: timer,
       remainingClues: remainingClues,
     });
-  }, [level, board, solutionBoard, score, errors, timer, remainingClues]);
+  }, [level, board, solutionBoard, score, errors, timer, remainingClues, dailyDate]);
 
   const clearFlight = useCallback(() => setFlight(null), []);
 
@@ -251,7 +269,20 @@ const useGameBoard = ({
     setHighlightedCells(new Set());
     setSpin({ cells: ALL_CELLS, key: Date.now() });
 
-    if (level !== TEST_LEVEL.id) {
+    if (dailyDate) {
+      dailyService
+        .complete({
+          date: dailyDate,
+          level,
+          score: computed,
+          errorCount: errors,
+          timeSeconds: timer,
+        })
+        .then(() => useDailyStore.getState().loadDaily())
+        .catch((error) => {
+          __DEV__ && console.error("Error saving daily: ", error);
+        });
+    } else if (level !== TEST_LEVEL.id) {
       const prevLevelStats = useGameScoresStore
         .getState()
         .scoresByLevels.find((levelScore) => levelScore.level === level);
@@ -335,34 +366,6 @@ const useGameBoard = ({
         setHighlightedCells(calculateSameNumberCells(placeCell, newBoard));
 
         if (checkGame(newBoard)) completeGame(newScore);
-
-        // playSound();
-        // onClickHapticHeavy();
-        // const newBoard = board.map((row, rowIndex) =>
-        //   row.map((cell, cellIndex) =>
-        //     rowIndex === selectedCell!.row && cellIndex === selectedCell!.col
-        //       ? { ...cell, value: number, editable: false }
-        //       : cell,
-        //   ),
-        // );
-        // lastPlacedCell.current = selectedCell;
-
-        // setBoard(newBoard);
-        // setFlight({ number, row: selectedCell.row, col: selectedCell.col, key: Date.now() });
-
-        // if (cluetimeoutRef.current) {
-        //   clearTimeout(cluetimeoutRef.current);
-        //   cluetimeoutRef.current = null;
-        // }
-        // setClueCell(null);
-        // setScore(score! + number * factor);
-
-        // const placeCell = newBoard[selectedCell.row][selectedCell.col];
-
-        // setSelectedCell(placeCell);
-        // setActiveNumber(number);
-        // setHighlightedCells(calculateSameNumberCells(placeCell, newBoard));
-        // // setHighlightedCells(new Set());
       } else {
         setErrorCell({ row: selectedCell.row, col: selectedCell.col });
         setPadShake({ number, key: Date.now() });
@@ -370,7 +373,7 @@ const useGameBoard = ({
         const newErrors = errors + 1;
         setErrors(newErrors);
         setScore(Math.max(0, score - ERROR_PENALTY_MULTIPLAYER * factor));
-        if (newErrors === 4) setStreakBrokeModal(true);
+        if (newErrors === 4 && !dailyDate) setStreakBrokeModal(true);
         playSound();
         onErrorHaptic();
         setSelectedCell(null);
@@ -386,8 +389,12 @@ const useGameBoard = ({
 
   const handleGoBackAndSaveCurrent = async () => {
     await saveCurrentGame();
-    setHasSavedGame(true);
-    setSavedGameLevel(level);
+    if (dailyDate) {
+      await useDailyStore.getState().loadDaily();
+    } else {
+      setHasSavedGame(true);
+      setSavedGameLevel(level);
+    }
     router.back();
   };
 

@@ -17,6 +17,7 @@ import { TColors } from "@/constants/types";
 import { useColorMode } from "@/context/ColorModeContext";
 import useGameBoard from "@/hooks/useGameBoard";
 import useStyles from "@/hooks/useStyles";
+import { formatDateKey } from "@/utils/formatters";
 import { useRouter } from "expo-router";
 import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -35,6 +36,7 @@ export type GameBoardProps = {
   initialTimer?: number;
   initialClues?: number;
   initialTimerMultiplier?: number;
+  dailyDate?: string;
 };
 
 const GameBoard = (props: GameBoardProps) => {
@@ -53,6 +55,8 @@ const GameBoard = (props: GameBoardProps) => {
   const levels = getLevels(SCHEMES);
 
   const levelDisplay = levels[props.level - 1] ? levels[props.level - 1].color : colors.lightgray;
+
+  const { dailyDate } = props;
 
   const {
     board,
@@ -115,7 +119,11 @@ const GameBoard = (props: GameBoardProps) => {
         <View
           style={[
             styles.levelPill,
-            { backgroundColor: levelDisplay + "28" },
+            dailyDate
+              ? { backgroundColor: colors.accentBase }
+              : {
+                  backgroundColor: levelDisplay + "28",
+                },
             { borderColor: colors.accentSoft, borderWidth: colorMode === "light" ? 1 : 0 },
           ]}
         >
@@ -128,12 +136,20 @@ const GameBoard = (props: GameBoardProps) => {
             ]}
           />
           <AppText
+            numberOfLines={1}
+            adjustsFontSizeToFit
             style={[
               styles.levelPillText,
-              { color: colorMode === "light" ? colors.accentBase : levelDisplay },
+              {
+                color: dailyDate
+                  ? colors.accentLight
+                  : colorMode === "light"
+                    ? colors.accentBase
+                    : levelDisplay,
+              },
             ]}
           >
-            {levelString}
+            {dailyDate ? `📅 ${t("daily.pill", { date: formatDateKey(dailyDate) })}` : levelString}
           </AppText>
         </View>
         <AppText style={styles.timeLabel}>{formatTimer(timer!)}</AppText>
