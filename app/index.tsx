@@ -1,4 +1,4 @@
-import DailyCard from "@/components/DailyCard";
+import DailyCard from "@/components/daily/DailyCard";
 import LevelBox from "@/components/levels/LevelBox";
 import AppText from "@/components/shared/AppText";
 import ButtonNav from "@/components/shared/ButtonNav";

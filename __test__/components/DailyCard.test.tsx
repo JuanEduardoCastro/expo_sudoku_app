@@ -1,4 +1,4 @@
-import DailyCard from "@/components/DailyCard";
+import DailyCard from "@/components/daily/DailyCard";
 import { fireEvent, render } from "@testing-library/react-native";
 
 const mockPush = jest.fn();
