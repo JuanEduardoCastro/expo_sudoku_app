@@ -9,5 +9,6 @@ module.exports = {
     "^@/(.*)$": "<rootDir>/$1",
     "react-native-reanimated": "<rootDir>/__mocks__/react-native-reanimated.js",
     "^expo-localization$": "<rootDir>/__mocks__/expo_localization.js",
+    "^mixpanel-react-native$": "<rootDir>/__mocks__/mixpanel_react_native.js",
   },
 };
