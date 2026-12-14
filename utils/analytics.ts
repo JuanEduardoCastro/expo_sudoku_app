@@ -10,7 +10,7 @@ const CONSENT_KEY = "analyticsConsent";
 type GameMode = "level" | "daily";
 
 export type AnalyticsEvents = {
-  app_open: { total_games: number; daily_status: "non" | "in_progress" | "completed" };
+  app_open: { total_games: number; daily_status: "none" | "in_progress" | "completed" };
   game_started: { level: number; resumed: boolean };
   game_completed: {
     level: number;

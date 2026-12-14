@@ -9,8 +9,11 @@ import {
   settingsService,
 } from "@/store/dbServices";
 import { useBoardStore, useDailyStore, useGameScoresStore } from "@/store/store_zustand";
+import { track } from "@/utils/analytics";
 import { act, renderHook } from "@testing-library/react-native";
 import { useAudioPlayer } from "expo-audio";
+
+jest.mock("@/utils/analytics", () => ({ track: jest.fn() }));
 
 jest.mock("@/store/dbServices", () => ({
   __esModule: true,
@@ -201,6 +204,12 @@ describe("useGameBoard — clues", () => {
 
     await act(async () => jest.advanceTimersByTime(5000));
     expect(result.current.clueCell).toBeNull();
+
+    expect(track).toHaveBeenCalledWith("hint_used", {
+      mode: "level",
+      level: 1,
+      clues_left: cluesBefore - 1,
+    });
   });
 
   it("opens the no-clues modal when none are left", async () => {
@@ -251,6 +260,12 @@ describe("useGameBoard — bonuses and completion", () => {
     await act(async () => jest.advanceTimersByTime(3000));
     expect(saveCompletedGame).toHaveBeenCalledTimes(1);
     expect(savedGamesService.delete).toHaveBeenCalled();
+
+    expect(track).toHaveBeenCalledTimes(1);
+    expect(track).toHaveBeenCalledWith(
+      "game_completed",
+      expect.objectContaining({ level: 1, errors: 0, clues_used: 0, perfect: true }),
+    );
   });
 });
 
@@ -269,6 +284,13 @@ describe("useGameBoard — leaving the game", () => {
     );
     expect(useBoardStore.getState().hasSavedGame).toBe(true);
     expect(mockBack).toHaveBeenCalled();
+
+    expect(track).toHaveBeenCalledWith("game_abandoned", {
+      mode: "level",
+      level: 1,
+      time_seconds: 0,
+      filled_pct: 96,
+    });
   });
 });
 
@@ -276,6 +298,10 @@ describe("useGameBoard — daily mode", () => {
   const DAILY = { dailyDate: "2026-12-10" };
 
   it("saves the result as a daily, not as a level game", async () => {
+    useDailyStore.setState({
+      summary: { currentStreak: 3, bestStreak: 3, totalCompleted: 3, bestTime: 120 },
+    });
+
     const { result } = await renderGameBoard([[0, 0]], DAILY);
 
     await selectCell(result, 0, 0);
@@ -287,6 +313,11 @@ describe("useGameBoard — daily mode", () => {
     );
     expect(saveCompletedGame).not.toHaveBeenCalled();
     expect(useDailyStore.getState().loadDaily).toHaveBeenCalled();
+
+    expect(track).toHaveBeenCalledWith(
+      "daily_completed",
+      expect.objectContaining({ level: 1, errors: 0, streak: 3 }),
+    );
   });
 
   it("never opens the level-streak modal", async () => {
@@ -314,5 +345,10 @@ describe("useGameBoard — daily mode", () => {
     expect(savedGamesService.save).not.toHaveBeenCalled();
     expect(useBoardStore.getState().hasSavedGame).toBe(false);
     expect(mockBack).toHaveBeenCalled();
+
+    expect(track).toHaveBeenCalledWith(
+      "game_abandoned",
+      expect.objectContaining({ mode: "daily", level: 1 }),
+    );
   });
 });
