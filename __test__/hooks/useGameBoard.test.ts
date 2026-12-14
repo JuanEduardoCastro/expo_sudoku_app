@@ -2,8 +2,13 @@ import { Board } from "@/app/Game";
 import { ERROR_PENALTY_MULTIPLAYER, ROW_BONUS_MULTIPLAYER } from "@/constants/scoring";
 import useGameBoard from "@/hooks/useGameBoard";
 import i18n from "@/i18n";
-import { saveCompletedGame, savedGamesService, settingsService } from "@/store/dbServices";
-import { useBoardStore, useGameScoresStore } from "@/store/store_zustand";
+import {
+  dailyService,
+  saveCompletedGame,
+  savedGamesService,
+  settingsService,
+} from "@/store/dbServices";
+import { useBoardStore, useDailyStore, useGameScoresStore } from "@/store/store_zustand";
 import { act, renderHook } from "@testing-library/react-native";
 import { useAudioPlayer } from "expo-audio";
 
@@ -15,6 +20,7 @@ jest.mock("@/store/dbServices", () => ({
   clearAllData: jest.fn(),
   globalStatsService: {},
   levelStatsService: {},
+  dailyService: { saveProgress: jest.fn(), complete: jest.fn() },
 }));
 
 jest.mock("expo-haptics", () => ({
@@ -60,7 +66,7 @@ const DEFAULT_EMPTY: [number, number][] = [
 
 const renderGameBoard = async (
   emptyCells: [number, number][] = DEFAULT_EMPTY,
-  extraProps: { initialClues?: number; initialTimer?: number } = {},
+  extraProps: { initialClues?: number; initialTimer?: number; dailyDate?: string } = {},
 ) => {
   const { board, solution } = makeBoards(emptyCells);
   const hook = await renderHook(() =>
@@ -92,9 +98,12 @@ beforeEach(() => {
   (saveCompletedGame as jest.Mock).mockResolvedValue(undefined);
   (savedGamesService.save as jest.Mock).mockResolvedValue(undefined);
   (useAudioPlayer as jest.Mock).mockReturnValue({ play: jest.fn(), seekTo: jest.fn() });
+  (dailyService.saveProgress as jest.Mock).mockResolvedValue(undefined);
+  (dailyService.complete as jest.Mock).mockResolvedValue(undefined);
 
   useBoardStore.setState({ score: 0, errors: 0, factor: 0, hasSavedGame: false });
   useGameScoresStore.setState({ loadFromDatabase: jest.fn() });
+  useDailyStore.setState({ loadDaily: jest.fn().mockResolvedValue(undefined) });
 });
 
 afterEach(() => {
@@ -259,6 +268,51 @@ describe("useGameBoard — leaving the game", () => {
       }),
     );
     expect(useBoardStore.getState().hasSavedGame).toBe(true);
+    expect(mockBack).toHaveBeenCalled();
+  });
+});
+
+describe("useGameBoard — daily mode", () => {
+  const DAILY = { dailyDate: "2026-12-10" };
+
+  it("saves the result as a daily, not as a level game", async () => {
+    const { result } = await renderGameBoard([[0, 0]], DAILY);
+
+    await selectCell(result, 0, 0);
+    await pressNumber(result, 1);
+    await act(async () => {}); // flush the save promise
+
+    expect(dailyService.complete).toHaveBeenCalledWith(
+      expect.objectContaining({ date: "2026-12-10", level: 1, errorCount: 0 }),
+    );
+    expect(saveCompletedGame).not.toHaveBeenCalled();
+    expect(useDailyStore.getState().loadDaily).toHaveBeenCalled();
+  });
+
+  it("never opens the level-streak modal", async () => {
+    const { result } = await renderGameBoard(DEFAULT_EMPTY, DAILY);
+
+    for (let i = 0; i < 4; i++) {
+      await selectCell(result, 0, 0);
+      await pressNumber(result, 2);
+    }
+
+    expect(result.current.errors).toBe(4);
+    expect(result.current.streakBrokeModal).toBe(false);
+  });
+
+  it("leaving saves progress in the daily slot, not the Continue slot", async () => {
+    const { result } = await renderGameBoard(DEFAULT_EMPTY, DAILY);
+
+    await act(async () => {
+      await result.current.handleGoBackAndSaveCurrent();
+    });
+
+    expect(dailyService.saveProgress).toHaveBeenCalledWith(
+      expect.objectContaining({ date: "2026-12-10", level: 1 }),
+    );
+    expect(savedGamesService.save).not.toHaveBeenCalled();
+    expect(useBoardStore.getState().hasSavedGame).toBe(false);
     expect(mockBack).toHaveBeenCalled();
   });
 });

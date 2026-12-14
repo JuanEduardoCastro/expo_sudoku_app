@@ -130,6 +130,26 @@ const en = {
     hours: "h",
     days: "d",
   },
+  daily: {
+    title: "Daily challenge",
+    subtitle: "A new puzzle every day",
+    todayLevel: "Today: {{level}}",
+    pill: "Daily · {{date}}",
+    play: "Play",
+    statePlay: "Not played yet",
+    stateInProgress: "In progress",
+    stateDone: "Done! Come back tomorrow",
+    resultTitle: "Today's result",
+    nextIn: "Next puzzle in {{time}}",
+    currentStreak: "Current streak",
+    bestStreak: "Best streak",
+    days_one: "{{count}} day",
+    days_other: "{{count}} days",
+    daysCompleted: "Days completed",
+    bestTime: "Best time",
+    a11yCard: "Daily challenge, {{level}}, {{state}}",
+    hintOpen: "Open today's daily challenge",
+  },
 };
 
 export default en;

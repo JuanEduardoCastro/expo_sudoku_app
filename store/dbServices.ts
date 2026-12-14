@@ -160,11 +160,77 @@ export const savedGamesService = {
   async delete(): Promise<void> {
     await db.delete(schema.savedGames);
   },
+};
 
-  // async exists(): Promise<boolean> {
-  //   const result = await db.select().from(schema.savedGames).limit(1);
-  //   return result.length > 0;
-  // },
+type DailyProgress = {
+  date: string;
+  level: number;
+  boardState: string;
+  solutionState: string;
+  score: number;
+  errorCount: number;
+  timeSeconds: number;
+  remainingClues: number;
+};
+
+type DailyResult = {
+  date: string;
+  level: number;
+  score: number;
+  errorCount: number;
+  timeSeconds: number;
+};
+
+export const dailyService = {
+  async get(date: string): Promise<schema.DailyChallenges | null> {
+    const result = await db
+      .select()
+      .from(schema.dailyChallenges)
+      .where(eq(schema.dailyChallenges.date, date))
+      .limit(1);
+
+    return result[0] ?? null;
+  },
+
+  async saveProgress(progress: DailyProgress): Promise<void> {
+    const existing = await dailyService.get(progress.date);
+    if (existing?.status === "completed") return;
+
+    await db
+      .insert(schema.dailyChallenges)
+      .values({ ...progress, status: "in_progress" })
+      .onConflictDoUpdate({
+        target: schema.dailyChallenges.date,
+        set: { ...progress, updatedAt: new Date() },
+      });
+  },
+
+  async complete(result: DailyResult): Promise<void> {
+    const values = {
+      ...result,
+      status: "completed" as const,
+      boardState: null,
+      solutionState: null,
+      completedAt: new Date(),
+      updatedAt: new Date(),
+    };
+
+    await db.insert(schema.dailyChallenges).values(values).onConflictDoUpdate({
+      target: schema.dailyChallenges.date,
+      set: values,
+    });
+  },
+
+  async getCompleted(): Promise<{ date: string; timeSeconds: number }[]> {
+    return db
+      .select({
+        date: schema.dailyChallenges.date,
+        timeSeconds: schema.dailyChallenges.timeSeconds,
+      })
+      .from(schema.dailyChallenges)
+      .where(eq(schema.dailyChallenges.status, "completed"))
+      .orderBy(schema.dailyChallenges.date);
+  },
 };
 
 export const saveCompletedGame = async (gameData: {
@@ -193,6 +259,7 @@ export const saveCompletedGame = async (gameData: {
 export const clearAllData = async (): Promise<void> => {
   await db.delete(schema.gameScores);
   await db.delete(schema.savedGames);
+  await db.delete(schema.dailyChallenges);
 
   await globalStatsService.update({
     maxPoints: 0,

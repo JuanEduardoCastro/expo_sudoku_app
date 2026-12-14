@@ -64,7 +64,7 @@ const es: typeof en = {
     welcomeTitle: "¡Te damos la bienvenida a SUDOKU!",
     welcomeContent:
       "Completa la cuadrícula de 9×9 para que cada fila, columna y cuadro contenga los números del 1 al 9.",
-    showMeHow: "¡Muéstrame cómo!",
+    showMeHow: "¡Muéstrame!",
     letsPlay: "¡A jugar!",
     lockedTitle: "¡El nivel {{level}} está bloqueado!",
     lockedContent_one:
@@ -132,6 +132,26 @@ const es: typeof en = {
     minutes: "m",
     hours: "h",
     days: "d",
+  },
+  daily: {
+    title: "Desafío diario",
+    subtitle: "Un sudoku nuevo cada día",
+    todayLevel: "Hoy: nivel {{level}}",
+    pill: "Diario · {{date}}",
+    play: "Jugar",
+    statePlay: "Sin jugar todavía",
+    stateInProgress: "En curso",
+    stateDone: "¡Listo! Vuelve mañana",
+    resultTitle: "Tu resultado de hoy",
+    nextIn: "Próximo desafío en {{time}}",
+    currentStreak: "Racha actual",
+    bestStreak: "Mejor racha",
+    days_one: "{{count}} día",
+    days_other: "{{count}} días",
+    daysCompleted: "Días completados",
+    bestTime: "Mejor tiempo",
+    a11yCard: "Desafío diario, nivel {{level}}, {{state}}",
+    hintOpen: "Abrir el desafío diario de hoy",
   },
 };
 

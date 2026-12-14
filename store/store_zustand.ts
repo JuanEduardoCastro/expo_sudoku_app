@@ -1,6 +1,12 @@
+import { getDailySummary, getDateKey } from "@/utils/daily";
 import { create } from "zustand";
-import { clearAllData, globalStatsService, levelStatsService } from "./dbServices";
-import { SavedGameAwareness, UseGameScoresTypes, UseNotificationMessageStateTypes } from "./types";
+import { clearAllData, dailyService, globalStatsService, levelStatsService } from "./dbServices";
+import {
+  SavedGameAwareness,
+  UseDailyStoreTypes,
+  UseGameScoresTypes,
+  UseNotificationMessageStateTypes,
+} from "./types";
 
 export const useGameScoresStore = create<UseGameScoresTypes>((set: any) => ({
   gameScore: {
@@ -168,4 +174,21 @@ export const useBoardStore = create<SavedGameAwareness>((set) => ({
       errors: 0,
       score: 0,
     }),
+}));
+
+export const useDailyStore = create<UseDailyStoreTypes>((set) => ({
+  todayKey: getDateKey(),
+  today: null,
+  summary: {
+    currentStreak: 0,
+    bestStreak: 0,
+    totalCompleted: 0,
+    bestTime: 0,
+  },
+  loadDaily: async () => {
+    const todayKey = getDateKey();
+    const today = await dailyService.get(todayKey);
+    const completed = await dailyService.getCompleted();
+    set({ todayKey, today, summary: getDailySummary(completed, todayKey) });
+  },
 }));
