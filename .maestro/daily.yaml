@@ -3,8 +3,10 @@ appId: com.juancastro.sudokuapp
 - launchApp:
     clearState: true
 - extendedWaitUntil:
-    visible: "Let's play!"
+    visible: "No thanks"
     timeout: 30000
+- tapOn:
+    text: "No thanks"
 - tapOn:
     text: "Let's play!"
 - assertVisible: "SUDOKU"

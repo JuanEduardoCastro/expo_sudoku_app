@@ -1,4 +1,5 @@
 import {
+  AnalyticsIcon,
   ColorModeIcon,
   LanguageIcon,
   SoundDisabledIcon,
@@ -13,9 +14,11 @@ import useHaptic from "@/hooks/useHaptic";
 import useLoadSound from "@/hooks/useLoadSound";
 import useStyles from "@/hooks/useStyles";
 import { setAppLanguage } from "@/i18n/language";
-import React from "react";
+import { getStoredConsent, saveAnalyticsConsent } from "@/utils/analytics";
+import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
+import AppText from "../shared/AppText";
 import SettingsCard from "./SettingsCard";
 
 const SettingsBlock = () => {
@@ -25,6 +28,18 @@ const SettingsBlock = () => {
   const { colorMode, toggleColorMode } = useColorMode();
 
   const { soundEnabled, setSoundEnabled } = useLoadSound();
+
+  const [analyticsOn, setAnalyticsOn] = useState(false);
+
+  useEffect(() => {
+    getStoredConsent().then((consent) => setAnalyticsOn(consent === "granted"));
+  }, []);
+
+  const handleToggleAnalytics = () => {
+    const next = !analyticsOn;
+    setAnalyticsOn(next);
+    saveAnalyticsConsent(next ? "granted" : "denied");
+  };
 
   const handleToggleColorMode = () => {
     toggleColorMode();
@@ -48,16 +63,16 @@ const SettingsBlock = () => {
       <SettingsCard
         onPress={handleToggleColorMode}
         title={t(colorMode === "light" ? "settings.darkMode" : "settings.lightMode")}
-        icon={<ColorModeIcon width={24} height={24} color={colors.accentBase} />}
+        icon={<ColorModeIcon width={22} height={22} color={colors.accentBase} />}
       />
       <SettingsCard
         onPress={handleToggleVib}
         title={t(vibEnabled ? "settings.vibrationOn" : "settings.vibrationOff")}
         icon={
           vibEnabled ? (
-            <VibEnabledIcon width={24} height={24} color={colors.accentBase} />
+            <VibEnabledIcon width={22} height={22} color={colors.accentBase} />
           ) : (
-            <VibDisabledIcon width={24} height={24} color={colors.accentBase} />
+            <VibDisabledIcon width={22} height={22} color={colors.accentBase} />
           )
         }
       />
@@ -66,16 +81,25 @@ const SettingsBlock = () => {
         title={t(soundEnabled ? "settings.soundOn" : "settings.soundOff")}
         icon={
           soundEnabled ? (
-            <SoundEnabledIcon width={24} height={24} color={colors.accentBase} />
+            <SoundEnabledIcon width={22} height={22} color={colors.accentBase} />
           ) : (
-            <SoundDisabledIcon width={24} height={24} color={colors.accentBase} />
+            <SoundDisabledIcon width={22} height={22} color={colors.accentBase} />
           )
         }
       />
       <SettingsCard
         onPress={handleToggleLanguage}
         title={t("settings.language")}
-        icon={<LanguageIcon width={24} height={24} color={colors.accentBase} />}
+        icon={<LanguageIcon width={22} height={22} color={colors.accentBase} />}
+      />
+      <SettingsCard
+        onPress={handleToggleAnalytics}
+        title={t(analyticsOn ? "settings.analyticsOn" : "settings.analyticsOff")}
+        icon={
+          <AppText style={{ fontSize: 20 }}>
+            {<AnalyticsIcon width={22} height={22} color={colors.accentBase} />}
+          </AppText>
+        }
       />
     </View>
   );

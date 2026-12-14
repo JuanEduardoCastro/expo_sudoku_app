@@ -8,6 +8,8 @@ const en = {
     soundOn: "Sound enabled",
     soundOff: "Sound disabled",
     language: "Language: English",
+    analyticsOn: "Sharing anonymous usage data",
+    analyticsOff: "Not sharing usage data",
   },
   common: {
     loading: "Loading...",
@@ -69,6 +71,14 @@ const en = {
     lockedContent_other:
       "You need to complete {{count}} games in {{previous}} level to unlock {{level}} level.",
     lockedProgress: "Progress: {{done}}/{{total}}",
+  },
+  consent: {
+    title: "Help us improve",
+    content:
+      "Share anonymous usage data, like games started and completed. No personal information is collected.",
+    content2: "You can change this anytime in Settings.",
+    allow: "Allow",
+    deny: "No thanks",
   },
   game: {
     saveAndBack: "Save and go back",

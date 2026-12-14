@@ -10,6 +10,8 @@ const es: typeof en = {
     soundOn: "Sonido activado",
     soundOff: "Sonido desactivado",
     language: "Idioma: Español",
+    analyticsOn: "Compartiendo datos de uso anónimos",
+    analyticsOff: "Sin compartir datos de uso",
   },
   common: {
     loading: "Cargando...",
@@ -73,6 +75,15 @@ const es: typeof en = {
       "Necesitas completar {{count}} partidas en el nivel {{previous}} para desbloquear el nivel {{level}}.",
     lockedProgress: "Progreso: {{done}}/{{total}}",
   },
+  consent: {
+    title: "Ayúdanos a mejorar",
+    content:
+      "Comparte datos de uso anónimos, como partidas iniciadas y completadas. No se recopila información personal.",
+    content2: "Puedes cambiarlo cuando quieras en Ajustes.",
+    allow: "Permitir",
+    deny: "No, gracias",
+  },
+
   game: {
     saveAndBack: "Guardar y volver",
     score: "PUNTOS",
