@@ -211,7 +211,7 @@ expo_sudoku_app/
 │
 ├── __mocks__/                   # Jest module mocks: useStyles, ColorModeContext, expo_audio, reanimated
 │
-├── .maestro/                    # Maestro E2E flows: smoke, gameplay, settings, stats
+├── .maestro/                    # Maestro E2E flows: smoke, gameplay, settings, stats, daily
 │
 ├── .claude/                     # Claude Code project tooling (gitignored): guard-writes hook, skills, commands
 ├── .claude-context/             # Living session docs (gitignored): TERMINAL_COMMANDS.md, SESSION_NOTES.md, archive/
@@ -241,7 +241,7 @@ expo_sudoku_app/
 
 - **4 Difficulty Levels:** Easy, Medium, Hard, Expert
 - **Level Lock:** Easy and Medium are always open; Hard and Expert unlock after completing `LEVEL_UNLOCK_GAMES` (3) games on the previous level. A locked card shows "🔒 Complete 3 games to unlock"; tapping it opens a modal with progress (`N/3`). Logic in `isLevelLocked()` (`constants/levels.ts`), used by `LevelBox` and `app/index.tsx`
-- **Onboarding Modal:** "Welcome to SUDOKU" modal on Home, hidden on first render (`useState(false)`) and shown after reading `hasSeenOnboarding` from SQLite — only while the player has no finished games (`globalScores.totalGames === 0`, read once with `useGameScoresStore.getState()`; stats are loaded before Home renders). "Show me how!" sets `hasSeenOnboarding="true"` and opens Instructions → never shown again. "Let's play!" sets it to `"false"` and only closes it → shown again on the next launch. The check is `!== "true"` on purpose: the stored `"false"` is a non-empty (truthy) string, so `!value` would hide it too. Maestro flows tap "Let's play!" as `optional` (the modal is gone once the simulator has finished games)
+- **Onboarding Modal:** "Welcome to SUDOKU" modal on Home, hidden on first render (`useState(false)`) and shown after reading `hasSeenOnboarding` from SQLite — only while the player has no finished games (`globalScores.totalGames === 0`, read once with `useGameScoresStore.getState()`; stats are loaded before Home renders). "Show me how!" sets `hasSeenOnboarding="true"` and opens Instructions → never shown again. "Let's play!" sets it to `"false"` and only closes it → shown again on the next launch. The check is `!== "true"` on purpose: the stored `"false"` is a non-empty (truthy) string, so `!value` would hide it too. Maestro flows wait for `"SUDOKU|Let's play!"` and tap "Let's play!" as `optional` (on a simulator with no finished games the modal covers Home, and iOS hides "SUDOKU" behind it)
 - **Board Generation:** Backtracking algorithm with configurable cell removal, unique solution guaranteed
 - **Solution-based Validation:** Player input compared against pre-generated solution (not board rules)
 - **Clue System:** Spend points to reveal a cell (cost: 3 × factor); highlighted number on pad auto-clears after 5 seconds
@@ -970,8 +970,9 @@ Three workflows in `.eas/workflows/`, run on Expo's infrastructure (not GitHub A
 
 **E2E (Maestro):** `npm run test:e2e`
 
-- Flows: `smoke.yaml` (launch → Easy game loads), `gameplay.yaml` (cell + clue), `settings.yaml` (sound toggle), `stats.yaml` (`clearState` → empty state)
-- Every flow waits for "SUDOKU", then taps "Let's play!" with `optional: true` (the onboarding modal only shows while there are no finished games; `stats.yaml` uses `clearState: true`, so it always shows there)
+- Flows: `smoke.yaml` (launch → Easy game loads), `gameplay.yaml` (cell + clue), `settings.yaml` (sound toggle), `stats.yaml` (`clearState` → empty state), `daily.yaml` (`clearState` → Daily card → Play → daily pill → save & back → Continue → Home card "In progress"; the level changes by weekday, so labels are matched with `.*`)
+- Every flow waits for `"SUDOKU|Let's play!"`, then taps "Let's play!" with `optional: true` (the onboarding modal only shows while there are no finished games, and it hides "SUDOKU" from Maestro; `stats.yaml` and `daily.yaml` use `clearState: true`, so it always shows there)
+- Run them on a **Release** build (`npx expo run:ios --configuration Release`): with a dev build, `clearState` can open the dev-client launcher instead of the app
 - Flows assert English text → run them on a simulator/device set to English
 - Run locally against a simulator/emulator; not part of `ci-fast.yaml`. Per-level stats states can't be covered with Maestro (they'd need full completed games)
 
