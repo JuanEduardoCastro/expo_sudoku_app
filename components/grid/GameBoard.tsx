@@ -217,7 +217,7 @@ const GameBoard = (props: GameBoardProps) => {
 
       <View style={styles.bottomRow}>
         <Pressable
-          accessibilityLabel={t("game.clues", { clues: remainingClues })}
+          accessibilityLabel={t("game.cluesA11y", { clues: remainingClues })}
           accessibilityHint={t("game.cluesHint")}
           accessibilityRole="button"
           style={styles.clueRow}
