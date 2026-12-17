@@ -7,7 +7,7 @@ export default function <T extends NamedStyles<T>>(
 ): Styles<T> {
   const { colors } = useColorMode();
 
-  const styles = useMemo(() => createStyles(colors), [colors]);
+  const styles = useMemo(() => createStyles(colors), [colors, createStyles]);
 
   return { colors, styles };
 }

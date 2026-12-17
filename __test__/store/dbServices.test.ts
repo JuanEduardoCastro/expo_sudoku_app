@@ -4,7 +4,7 @@ import {
   levelStatsService,
   saveCompletedGame,
 } from "@/store/dbServices";
-import { GameScores, GlobalStats, LevelStats } from "@/store/schema";
+import { GameScores } from "@/store/schema";
 
 jest.mock("expo-sqlite", () => ({
   openDatabaseSync: jest.fn(() => ({})),
@@ -30,30 +30,6 @@ const makeGameScore = (overrides: Partial<GameScores> = {}): GameScores => ({
   isGood: true,
   lostStreak: false,
   completedAt: new Date(),
-  ...overrides,
-});
-
-const makeGlobalStats = (overrides: Partial<GlobalStats> = {}): GlobalStats => ({
-  id: 1,
-  maxPoints: 500,
-  totalGames: 5,
-  perfectGames: 2,
-  goodGames: 3,
-  completedGames: 5,
-  totalTimePlay: 300,
-  updateAt: new Date(),
-  ...overrides,
-});
-
-const makeLevelStats = (overrides: Partial<LevelStats> = {}): LevelStats => ({
-  id: 1,
-  level: 1,
-  name: "Easy",
-  maxPoints: 500,
-  totalGames: 5,
-  bestTime: 120,
-  currentStreak: 3,
-  updatedAt: new Date(),
   ...overrides,
 });
 

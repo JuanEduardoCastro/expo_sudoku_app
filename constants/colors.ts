@@ -1,6 +1,3 @@
-const lightColor = "#1C3A56";
-const darkColor = "#F2FAFF";
-
 // export const COLORS = {
 //   light: {
 //     background: "#F7F8FF",
