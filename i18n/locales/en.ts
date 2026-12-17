@@ -109,6 +109,7 @@ const en = {
     given: "Row {{row}}, column {{col}} value {{value}}, given",
     empty: "Row {{row}}, column {{col}}, empty",
     hint: "Double tap to select",
+    hintFilled: "Double tap to highlight this number on the board",
   },
   pad: {
     number: "Number {{number}}",

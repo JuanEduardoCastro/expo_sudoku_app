@@ -95,7 +95,7 @@ const NumberCell = ({
             })
           : t("cell.empty", { row: cell.row + 1, col: cell.col + 1 })
       }
-      accessibilityHint={cell.editable ? t("cell.hint") : undefined}
+      accessibilityHint={t(cell.editable ? "cell.hint" : "cell.hintFilled")}
       accessibilityRole="button"
       accessibilityState={{ selected: selected }}
       style={[

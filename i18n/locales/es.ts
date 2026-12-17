@@ -113,6 +113,7 @@ const es: typeof en = {
     given: "Fila {{row}}, columna {{col}}, valor {{value}}, número inicial",
     empty: "Fila {{row}}, columna {{col}}, vacía",
     hint: "Toca dos veces para seleccionar",
+    hintFilled: "Toca dos veces para resaltar este número en el tablero",
   },
   pad: {
     number: "Número {{number}}",
