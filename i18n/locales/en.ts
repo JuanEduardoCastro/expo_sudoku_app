@@ -133,6 +133,7 @@ const en = {
     gameCount_other: "{{count}} games",
     playToSee: "Play a game to see stats for this level.",
     bestTime: "Best time",
+    avgTime: "Average time",
     games: "Games",
     streak: "Streak",
   },

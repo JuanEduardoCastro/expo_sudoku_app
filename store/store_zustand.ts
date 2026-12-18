@@ -1,6 +1,12 @@
 import { getDailySummary, getDateKey } from "@/utils/daily";
 import { create } from "zustand";
-import { clearAllData, dailyService, globalStatsService, levelStatsService } from "./dbServices";
+import {
+  clearAllData,
+  dailyService,
+  gameScoresService,
+  globalStatsService,
+  levelStatsService,
+} from "./dbServices";
 import {
   SavedGameAwareness,
   UseDailyStoreTypes,
@@ -30,6 +36,7 @@ export const useGameScoresStore = create<UseGameScoresTypes>((set: any) => ({
       maxPoints: 0,
       totalGames: 0,
       bestTime: 0,
+      avgTime: 0,
       streak: 0,
     },
     {
@@ -38,6 +45,7 @@ export const useGameScoresStore = create<UseGameScoresTypes>((set: any) => ({
       maxPoints: 0,
       totalGames: 0,
       bestTime: 0,
+      avgTime: 0,
       streak: 0,
     },
     {
@@ -46,6 +54,7 @@ export const useGameScoresStore = create<UseGameScoresTypes>((set: any) => ({
       maxPoints: 0,
       totalGames: 0,
       bestTime: 0,
+      avgTime: 0,
       streak: 0,
     },
     {
@@ -54,6 +63,7 @@ export const useGameScoresStore = create<UseGameScoresTypes>((set: any) => ({
       maxPoints: 0,
       totalGames: 0,
       bestTime: 0,
+      avgTime: 0,
       streak: 0,
     },
   ],
@@ -116,6 +126,7 @@ export const useGameScoresStore = create<UseGameScoresTypes>((set: any) => ({
   loadFromDatabase: async () => {
     const globalStats = await globalStatsService.get();
     const levelStats = await levelStatsService.getAll();
+    const avgTimes = await gameScoresService.getAverageTimeByLevel();
 
     if (globalStats) {
       set({
@@ -138,6 +149,7 @@ export const useGameScoresStore = create<UseGameScoresTypes>((set: any) => ({
           maxPoints: stat.maxPoints,
           totalGames: stat.totalGames,
           bestTime: stat.bestTime,
+          avgTime: avgTimes[stat.level] ?? 0,
           streak: stat.currentStreak,
         })),
       });

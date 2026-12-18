@@ -66,6 +66,7 @@ interface ScoresLevels {
   maxPoints: number;
   totalGames: number;
   bestTime: number;
+  avgTime: number;
   streak: number;
 }
 

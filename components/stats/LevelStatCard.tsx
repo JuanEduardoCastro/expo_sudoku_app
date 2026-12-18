@@ -13,6 +13,7 @@ import AppText from "../shared/AppText";
 type LevelStatsProps = {
   levelStats: {
     bestTime?: number;
+    avgTime?: number;
     level?: number;
     maxPoints?: number;
     name?: string;
@@ -97,25 +98,63 @@ const LevelStatCard = ({ levelStats, levelColor, expanded, onPress }: LevelStats
                 <AppText style={styles.levelStatMeta}>{t("stats.playToSee")}</AppText>
               ) : (
                 <View style={styles.expandGrid}>
-                  <View style={styles.expandTile}>
-                    <AppText style={styles.expandTileValue}>
-                      {levelStats.bestTime ? formatSeconds(levelStats.bestTime) : "--"}
-                    </AppText>
-                    <AppText style={styles.expandTileLabel}>{t("stats.bestTime")}</AppText>
+                  <View style={styles.expandRow}>
+                    <View style={styles.expandTile}>
+                      <AppText
+                        style={styles.expandTileValue}
+                        numberOfLines={1}
+                        adjustsFontSizeToFit
+                      >
+                        {levelStats.bestTime ? formatSeconds(levelStats.bestTime) : "--"}
+                      </AppText>
+                      <AppText style={styles.expandTileLabel}>{t("stats.bestTime")}</AppText>
+                    </View>
+
+                    <View style={styles.expandTile}>
+                      <AppText
+                        style={styles.expandTileValue}
+                        numberOfLines={1}
+                        adjustsFontSizeToFit
+                      >
+                        {levelStats.avgTime ? formatSeconds(levelStats.avgTime) : "--"}
+                      </AppText>
+                      <AppText style={styles.expandTileLabel}>{t("stats.avgTime")}</AppText>
+                    </View>
                   </View>
-                  <View style={styles.expandTile}>
-                    <AppText style={styles.expandTileValue}>
-                      {formatNumber(levelStats.maxPoints ?? 0)}
-                    </AppText>
-                    <AppText style={styles.expandTileLabel}>{t("stats.maxPoints")}</AppText>
-                  </View>
-                  <View style={styles.expandTile}>
-                    <AppText style={styles.expandTileValue}>{levelStats.totalGames}</AppText>
-                    <AppText style={styles.expandTileLabel}>{t("stats.games")}</AppText>
-                  </View>
-                  <View style={styles.expandTile}>
-                    <AppText style={styles.expandTileValue}>{levelStats.streak}</AppText>
-                    <AppText style={styles.expandTileLabel}>{t("stats.streak")}</AppText>
+
+                  <View style={styles.expandRow}>
+                    <View style={styles.expandTile}>
+                      <AppText
+                        style={styles.expandTileValue}
+                        numberOfLines={1}
+                        adjustsFontSizeToFit
+                      >
+                        {formatNumber(levelStats.maxPoints ?? 0)}
+                      </AppText>
+                      <AppText style={styles.expandTileLabel}>{t("stats.maxPoints")}</AppText>
+                    </View>
+
+                    <View style={styles.expandTile}>
+                      <AppText
+                        style={styles.expandTileValue}
+                        numberOfLines={1}
+                        adjustsFontSizeToFit
+                      >
+                        {levelStats.totalGames}
+                      </AppText>
+                      <AppText style={styles.expandTileLabel}>{t("stats.games")}</AppText>
+                    </View>
+
+                    <View style={styles.expandTile}>
+                      <AppText
+                        style={styles.expandTileValue}
+                        numberOfLines={1}
+                        adjustsFontSizeToFit
+                      >
+                        {levelStats.streak}
+                      </AppText>
+                      <AppText style={styles.expandTileLabel}>{t("stats.streak")}</AppText>
+                    </View>
                   </View>
                 </View>
               )}
@@ -189,6 +228,9 @@ const createStyles = (colors: TColors) =>
       gap: scale(14),
     },
     expandGrid: {
+      gap: 8,
+    },
+    expandRow: {
       flexDirection: "row",
       gap: 8,
     },

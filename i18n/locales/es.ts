@@ -137,6 +137,7 @@ const es: typeof en = {
     gameCount_other: "{{count}} partidas",
     playToSee: "Juega una partida para ver las estadísticas de este nivel.",
     bestTime: "Mejor tiempo",
+    avgTime: "Tiempo promedio",
     games: "Partidas",
     streak: "Racha",
   },
