@@ -4,7 +4,7 @@
 
 A feature-rich Sudoku mobile application built with React Native and Expo SDK 58. The app provides a complete Sudoku gaming experience with multiple difficulty levels, score tracking, statistics, sound effects, haptic feedback, and theme support.
 
-**Version:** 0.1.3
+**Version:** 0.2.0
 **Platform:** iOS (minimum 16.4), Android, Web
 **Bundle ID (iOS):** com.juancastro.sudokuapp
 **Package (Android):** com.juancastro.sudokuapp
@@ -299,17 +299,18 @@ expo_sudoku_app/
 - **Typed events:** `AnalyticsEvents` maps each event to its properties → `track("wrong_name", …)` or a missing property is a compile error. `track()` adds `language` (`i18n.language`) to every event; `initAnalytics` registers the super property `app_version`
 - **Events (7):**
 
-  | Event | Where | Properties |
-  | ----- | ----- | ---------- |
-  | `app_open` | `initializeDB` after `initAnalytics` | `total_games`, `daily_status` |
-  | `game_started` | `LevelGame` load paths in `Game.tsx` (new / resume / resume without save) | `level`, `resumed` |
-  | `daily_started` | `DailyGame` `load()` | `level`, `resumed` |
-  | `game_completed` | `completeGame` (level mode), before `saveCompletedGame` | `level`, `score`, `time_seconds`, `errors`, `clues_used`, `perfect` |
-  | `daily_completed` | `completeGame` (daily), chained **after** `loadDaily()` (streak includes today) | `level`, `score`, `time_seconds`, `errors`, `streak` |
-  | `game_abandoned` | first line of `handleGoBackAndSaveCurrent` (back button only; killing the app isn't counted) | `mode`, `level`, `time_seconds`, `filled_pct` |
-  | `hint_used` | `handleClueCount` | `mode`, `level`, `clues_left` |
+  | Event             | Where                                                                                        | Properties                                                          |
+  | ----------------- | -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+  | `app_open`        | `initializeDB` after `initAnalytics`                                                         | `total_games`, `daily_status`                                       |
+  | `game_started`    | `LevelGame` load paths in `Game.tsx` (new / resume / resume without save)                    | `level`, `resumed`                                                  |
+  | `daily_started`   | `DailyGame` `load()`                                                                         | `level`, `resumed`                                                  |
+  | `game_completed`  | `completeGame` (level mode), before `saveCompletedGame`                                      | `level`, `score`, `time_seconds`, `errors`, `clues_used`, `perfect` |
+  | `daily_completed` | `completeGame` (daily), chained **after** `loadDaily()` (streak includes today)              | `level`, `score`, `time_seconds`, `errors`, `streak`                |
+  | `game_abandoned`  | first line of `handleGoBackAndSaveCurrent` (back button only; killing the app isn't counted) | `mode`, `level`, `time_seconds`, `filled_pct`                       |
+  | `hint_used`       | `handleClueCount`                                                                            | `mode`, `level`, `clues_left`                                       |
 
   Never call `track` from an effect that can re-run (double counting) — only from load functions and handlers
+
 - **Consent (opt-in):** `init(optOutTrackingDefault = true, …)` → nothing is sent until the player allows it. Stored in `settingsService` key `analyticsConsent` (`"granted"` / `"denied"`; anything else → `null` = not asked yet). `saveAnalyticsConsent()` saves, then `syncConsent()` calls `optInTracking()` / `optOutTracking()` **only when the state changes** (`optInTracking` sends a `$opt_in` event every time). Asked once on first launch (consent modal), changeable in Settings
 - **Privacy settings:** EU server `https://api-eu.mixpanel.com`, `setUseIpAddressForGeolocation(false)`, no IDFA, anonymous distinct id `$device:<UUID>`, `setLoggingEnabled(__DEV__)`. A `__DEV__` log `[analytics] ready, distinct id: …` confirms the native bridge (kept on purpose)
 - **No token → no-op:** `initAnalytics(token = process.env.EXPO_PUBLIC_MIXPANEL_TOKEN)` returns early without a token, and `track` uses `mixpanel?.` → the app and tests run without Mixpanel. Init errors go to `Sentry.captureException`
@@ -430,15 +431,15 @@ Player statistics and historical scores.
 
 ## Routing
 
-| Route            | File                    | Description                        |
-| ---------------- | ----------------------- | ---------------------------------- |
-| `/`              | `app/index.tsx`         | Home/Welcome screen                |
-| `/Game`          | `app/Game.tsx`          | Game screen (`?level=N`, `?level=N&resume=true`, `?daily=YYYY-MM-DD`) |
-| `/Daily`         | `app/Daily.tsx`         | Daily challenge screen             |
-| `/Stats`         | `app/Stats.tsx`         | Statistics screen                  |
+| Route            | File                    | Description                                                                     |
+| ---------------- | ----------------------- | ------------------------------------------------------------------------------- |
+| `/`              | `app/index.tsx`         | Home/Welcome screen                                                             |
+| `/Game`          | `app/Game.tsx`          | Game screen (`?level=N`, `?level=N&resume=true`, `?daily=YYYY-MM-DD`)           |
+| `/Daily`         | `app/Daily.tsx`         | Daily challenge screen                                                          |
+| `/Stats`         | `app/Stats.tsx`         | Statistics screen                                                               |
 | `/Settings`      | `app/Settings.tsx`      | Settings screen + version display (+ `__DEV__`-only "Test Sentry error" button) |
-| `/Instructions`  | `app/Instructions.tsx`  | Game instructions                  |
-| `/DesignPreview` | `app/DesignPreview.tsx` | Dev-only design preview (`__DEV__`)|
+| `/Instructions`  | `app/Instructions.tsx`  | Game instructions                                                               |
+| `/DesignPreview` | `app/DesignPreview.tsx` | Dev-only design preview (`__DEV__`)                                             |
 
 **Navigation pattern:**
 
@@ -470,13 +471,13 @@ const { level } = useLocalSearchParams();
 
 ### Schema (`store/schema.ts`) — 6 Tables
 
-| Table             | Purpose                                    |
-| ----------------- | ------------------------------------------ |
-| `settings`        | Key-value settings (colorMode, vibEnabled) |
-| `gameScores`      | One row per completed game                 |
-| `globalStats`     | Single aggregate row (id=1)                |
-| `levelStats`      | 4 rows, one per difficulty                 |
-| `savedGames`      | Optional in-progress game save/resume      |
+| Table             | Purpose                                                      |
+| ----------------- | ------------------------------------------------------------ |
+| `settings`        | Key-value settings (colorMode, vibEnabled)                   |
+| `gameScores`      | One row per completed game                                   |
+| `globalStats`     | Single aggregate row (id=1)                                  |
+| `levelStats`      | 4 rows, one per difficulty                                   |
+| `savedGames`      | Optional in-progress game save/resume                        |
 | `dailyChallenges` | One row per played daily (migration `0002_daily_challenges`) |
 
 **dailyChallenges columns:** date (text PK, `"YYYY-MM-DD"`), level, status (`in_progress` / `completed`, default `in_progress` — the `enum` option is a TypeScript-only union, not a DB check), boardState, solutionState (both nullable — cleared on completion), score, errorCount, timeSeconds, remainingClues (default 0), completedAt (nullable), updatedAt
@@ -489,14 +490,14 @@ const { level } = useLocalSearchParams();
 
 ### Service Layer (`store/dbServices.ts`)
 
-| Service              | Key methods                                             |
-| -------------------- | ------------------------------------------------------- |
-| `settingsService`    | get(key), set(key, value), remove(key)                  |
+| Service              | Key methods                                                                      |
+| -------------------- | -------------------------------------------------------------------------------- |
+| `settingsService`    | get(key), set(key, value), remove(key)                                           |
 | `gameScoresService`  | create(), getAll(), getByLevel(limit), getRecent(limit), getAverageTimeByLevel() |
-| `globalStatsService` | get(), update(), incrementAfterGame()                   |
-| `levelStatsService`  | getAll(), getByLevel(), update(), incrementAfterGame()  |
-| `savedGamesService`  | save(), load(), delete(), exists()                      |
-| `dailyService`       | get(date), saveProgress(progress), complete(result), getCompleted() |
+| `globalStatsService` | get(), update(), incrementAfterGame()                                            |
+| `levelStatsService`  | getAll(), getByLevel(), update(), incrementAfterGame()                           |
+| `savedGamesService`  | save(), load(), delete(), exists()                                               |
+| `dailyService`       | get(date), saveProgress(progress), complete(result), getCompleted()              |
 
 `dailyService.saveProgress` upserts (`onConflictDoUpdate` on `date`) and does nothing for a completed day; `complete` upserts `status: "completed"` with the final score / errors / time, sets `completedAt` and nulls the board/solution. `clearAllData()` also deletes `dailyChallenges`.
 
@@ -554,14 +555,14 @@ Translation sections in `en.ts` / `es.ts`: `common`, `settings`, `errorBoundary`
 
 ### Color Palettes (`constants/colors.ts`)
 
-| Palette        | Contents                                                                        |
-| -------------- | ------------------------------------------------------------------------------- |
-| `COLORS.light` | bg `#ECEEFA`, surface `#FFF`, surface2 `#E4E6F7`, textMuted `#66688A`, border `#D3D6EE`, `backgroundGradient`, … |
+| Palette        | Contents                                                                                                            |
+| -------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `COLORS.light` | bg `#ECEEFA`, surface `#FFF`, surface2 `#E4E6F7`, textMuted `#66688A`, border `#D3D6EE`, `backgroundGradient`, …    |
 | `COLORS.dark`  | bg `#14142A`, surface `#1E1E36`, surface2 `#2A2A48`, textMuted `#9A9BB0`, border `#36365C`, `backgroundGradient`, … |
-| `SHARED`       | button, primary, accept, danger, warning colors                                 |
-| `BNW`          | 11 grayscale shades                                                             |
-| `ACCENT`       | accentBase `#5B6AF0`, accentSoft `#818CF8`, accentLight `#EEEFFE`               |
-| `SCHEMES`      | Teal scheme: easy `#99F6E4`, medium `#2DD4BF`, hard `#0D9488`, expert `#134E4A` |
+| `SHARED`       | button, primary, accept, danger, warning colors                                                                     |
+| `BNW`          | 11 grayscale shades                                                                                                 |
+| `ACCENT`       | accentBase `#5B6AF0`, accentSoft `#818CF8`, accentLight `#EEEFFE`                                                   |
+| `SCHEMES`      | Teal scheme: easy `#99F6E4`, medium `#2DD4BF`, hard `#0D9488`, expert `#134E4A`                                     |
 
 "Softer" palette (2026-12): muted text meets WCAG AA (light `textMuted` 4.65:1). `backgroundGradient` is a CSS `linear-gradient(...)` string used with RN's native `backgroundImage` style (no gradient dependency). Old palette kept commented out in `colors.ts`.
 
@@ -580,18 +581,18 @@ const { colorMode, colors, toggleColorMode } = useColorMode();
 
 ### Core Functions
 
-| Function         | Signature                                  | Description                                                |
-| ---------------- | ------------------------------------------ | ---------------------------------------------------------- |
-| `generatesBoard` | `(difficulty: number, random = Math.random) → {board, solution}` | Creates puzzle + solution; removes `difficulty × 81` cells; marks remaining filled cells `given: true`. Pass a seeded `random` for a deterministic board (daily) |
-| `shuffle`        | `<T>(array, random = Math.random) → T[]`   | Fisher–Yates with injectable RNG                           |
-| `pickStartingNumber` | `(board, random = Math.random) → number \| null` | Random number to pre-select on a new board (`random` injectable for tests) |
-| `solvedBoard`    | `(board, row=0, col=0, random = Math.random) → boolean` | Recursive backtracking solver with shuffled number order; every recursive call must pass `random` on (or the seeded board stops being deterministic) |
-| `isValid`        | `(board, row, col, num) → boolean`         | Validates row + col + 3×3 grid                             |
-| `checkGame`      | `(board) → boolean`                        | Returns true when all cells are non-null                   |
-| `checkRow`       | `(board, row, num?) → boolean`             | False if num found in row                                  |
-| `checkCol`       | `(board, col, num?) → boolean`             | False if num found in col                                  |
-| `checkGrid`      | `(board, row, col, num?) → boolean`        | False if num found in 3×3 grid                             |
-| `checkCell`      | `(board, row, col, num?) → value`          | Gets cell value                                            |
+| Function             | Signature                                                        | Description                                                                                                                                                      |
+| -------------------- | ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `generatesBoard`     | `(difficulty: number, random = Math.random) → {board, solution}` | Creates puzzle + solution; removes `difficulty × 81` cells; marks remaining filled cells `given: true`. Pass a seeded `random` for a deterministic board (daily) |
+| `shuffle`            | `<T>(array, random = Math.random) → T[]`                         | Fisher–Yates with injectable RNG                                                                                                                                 |
+| `pickStartingNumber` | `(board, random = Math.random) → number \| null`                 | Random number to pre-select on a new board (`random` injectable for tests)                                                                                       |
+| `solvedBoard`        | `(board, row=0, col=0, random = Math.random) → boolean`          | Recursive backtracking solver with shuffled number order; every recursive call must pass `random` on (or the seeded board stops being deterministic)             |
+| `isValid`            | `(board, row, col, num) → boolean`                               | Validates row + col + 3×3 grid                                                                                                                                   |
+| `checkGame`          | `(board) → boolean`                                              | Returns true when all cells are non-null                                                                                                                         |
+| `checkRow`           | `(board, row, num?) → boolean`                                   | False if num found in row                                                                                                                                        |
+| `checkCol`           | `(board, col, num?) → boolean`                                   | False if num found in col                                                                                                                                        |
+| `checkGrid`          | `(board, row, col, num?) → boolean`                              | False if num found in 3×3 grid                                                                                                                                   |
+| `checkCell`          | `(board, row, col, num?) → value`                                | Gets cell value                                                                                                                                                  |
 
 ### Data Types
 
@@ -662,8 +663,14 @@ const { board, selectedCell, highlightedCells, clueCell,
 ### useHaptic (`hooks/useHaptic.tsx`)
 
 ```typescript
-const { onClickHapticHeavy, onClickHapticMedium, onGameCompleteHaptic, onErrorHaptic, vibEnabled, setVibEnabled } =
-  useHaptic();
+const {
+  onClickHapticHeavy,
+  onClickHapticMedium,
+  onGameCompleteHaptic,
+  onErrorHaptic,
+  vibEnabled,
+  setVibEnabled,
+} = useHaptic();
 ```
 
 - Loads `vibEnabled` from `settingsService` on mount
@@ -850,16 +857,16 @@ Date + weekday level card, 🔥 current / best streak tiles, then: not played �
 
 ## Constants
 
-| File             | Purpose                                                       |
-| ---------------- | ------------------------------------------------------------- |
-| `colors.ts`      | COLORS, SHARED, BNW, ACCENT, SCHEMES                          |
-| `dimensions.ts`  | SW, SH, scale helpers, H_PAD=scale(16), GAME_H_PAD=scale(10) (game screen + board width), BOARD_WIDTH, CELL_SIZE, PAD_GAP=scale(4), PAD_SIZE |
+| File             | Purpose                                                                                                                                                                                                                                       |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `colors.ts`      | COLORS, SHARED, BNW, ACCENT, SCHEMES                                                                                                                                                                                                          |
+| `dimensions.ts`  | SW, SH, scale helpers, H_PAD=scale(16), GAME_H_PAD=scale(10) (game screen + board width), BOARD_WIDTH, CELL_SIZE, PAD_GAP=scale(4), PAD_SIZE                                                                                                  |
 | `levels.ts`      | LEVEL_CONFIG (1–4 + TEST, each with a `slug`), getLevels(style) (adds color only — subtitles live in the translations), LevelConfig / LevelSlug types, getLevelSlug(levelId), LEVEL_UNLOCK_GAMES (=3), isLevelLocked(levelId, scoresByLevels) |
-| `scoring.ts`     | ROW/COL/GRID/CLUE/ERROR multiplier constants                  |
-| `shadows.ts`     | SHADOW — 5 boxShadow CSS string presets (standard→extralarge) |
-| `textVar.ts`     | textVar — ~22 font size presets (smallLight → titleBold)      |
-| `types.ts`       | ColorModeProps, StylesModeProps, LevelSchemeProps, TColors    |
-| `initialGrid.ts` | EMPTY_GRID_STATE (9×9 null grid), numbersPad ([1–9])          |
+| `scoring.ts`     | ROW/COL/GRID/CLUE/ERROR multiplier constants                                                                                                                                                                                                  |
+| `shadows.ts`     | SHADOW — 5 boxShadow CSS string presets (standard→extralarge)                                                                                                                                                                                 |
+| `textVar.ts`     | textVar — ~22 font size presets (smallLight → titleBold)                                                                                                                                                                                      |
+| `types.ts`       | ColorModeProps, StylesModeProps, LevelSchemeProps, TColors                                                                                                                                                                                    |
+| `initialGrid.ts` | EMPTY_GRID_STATE (9×9 null grid), numbersPad ([1–9])                                                                                                                                                                                          |
 
 ---
 
@@ -972,11 +979,11 @@ eas submit --platform ios --profile production    # submit to App Store
 
 Three workflows in `.eas/workflows/`, run on Expo's infrastructure (not GitHub Actions):
 
-| Workflow          | Trigger                                    | What it does                                                  |
-| ------------------ | ------------------------------------------- | --------------------------------------------------------------- |
-| `ci-fast.yaml`     | Push to `main`, any pull request            | Lint + typecheck + Jest                                         |
-| `e2e-tests.yaml`   | PR labeled `run-e2e`, or manual dispatch    | Builds iOS + Android on the `e2e-test` profile                  |
-| `release.yaml`     | Tag push (`v*`), or manual dispatch         | `type: build` on `production` profile chained to `type: submit` |
+| Workflow         | Trigger                                  | What it does                                                    |
+| ---------------- | ---------------------------------------- | --------------------------------------------------------------- |
+| `ci-fast.yaml`   | Push to `main`, any pull request         | Lint + typecheck + Jest                                         |
+| `e2e-tests.yaml` | PR labeled `run-e2e`, or manual dispatch | Builds iOS + Android on the `e2e-test` profile                  |
+| `release.yaml`   | Tag push (`v*`), or manual dispatch      | `type: build` on `production` profile chained to `type: submit` |
 
 - Releases are **never** triggered automatically by a merge to `main` — only an explicit version tag (e.g. `v0.1.3`) or manual dispatch ships a build.
 - `release.yaml` runs `EXPO_DEBUG: "1"` permanently on both submit jobs to surface credential errors.
