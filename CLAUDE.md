@@ -8,7 +8,7 @@ A feature-rich Sudoku mobile application built with React Native and Expo SDK 58
 **Platform:** iOS (minimum 16.4), Android, Web
 **Bundle ID (iOS):** com.juancastro.sudokuapp
 **Package (Android):** com.juancastro.sudokuapp
-**Documentation Updated:** 2026-12-11
+**Documentation Updated:** 2026-12-18
 
 ---
 
@@ -86,6 +86,10 @@ A feature-rich Sudoku mobile application built with React Native and Expo SDK 58
 ### Monitoring
 
 - **Sentry React Native:** 8.28.1 (managed by `expo install` like any SDK package — no `expo.install.exclude` anymore)
+
+### Analytics
+
+- **mixpanel-react-native:** 4.1.1 in **native mode** (real iOS/Android SDKs, `new Mixpanel(token, false)`). A legacy bridge module — runs through the New Architecture interop layer. Opt-in only, EU data residency (see [Analytics](#analytics-phase-2-2026-12))
 
 ### Testing
 
@@ -180,6 +184,7 @@ expo_sudoku_app/
 │
 ├── utils/
 │   ├── gameLogic.ts             # Sudoku board gen & validation algorithms
+│   ├── analytics.ts             # Mixpanel wrapper: typed events, consent, initAnalytics(), track()
 │   ├── random.ts                # Seeded PRNG (FNV-1a hashSeed + mulberry32)
 │   ├── daily.ts                 # Daily challenge: date keys, weekday level, seed, streaks, summary
 │   ├── formatters.ts            # formatSeconds(), formatNumber(), formatDateKey(), formatCountdown() — follow the app language
@@ -203,13 +208,13 @@ expo_sudoku_app/
 │   └── app-terms-&-conditions.html # Terms & conditions
 │
 ├── __test__/                    # Jest unit tests (see Testing section)
-│   ├── components/              # ConfirmationModal, DailyCard, FlyingNumber, LevelBox, LevelStatCard, NumberCell, NumberPad, ScoresByLevel
+│   ├── components/              # ConfirmationModal, DailyCard, FlyingNumber, GameBoard, LevelBox, LevelStatCard, NumberCell, NumberPad, ScoresByLevel
 │   ├── hooks/                   # useGameBoard, useHaptic, useLevel, useLoadSound, useTimer
 │   ├── i18n/                    # i18n
-│   ├── store/                   # dbServices, dailyStore
-│   └── utils/                   # daily, formatters, gameLogic, random
+│   ├── store/                   # dbServices, dailyStore, gameScoresStore
+│   └── utils/                   # analytics, daily, formatters, gameLogic, random
 │
-├── __mocks__/                   # Jest module mocks: useStyles, ColorModeContext, expo_audio, reanimated
+├── __mocks__/                   # Jest module mocks: useStyles, ColorModeContext, expo_audio, expo_localization, mixpanel_react_native, reanimated
 │
 ├── .maestro/                    # Maestro E2E flows: smoke, gameplay, settings, stats, daily
 │
@@ -241,7 +246,8 @@ expo_sudoku_app/
 
 - **4 Difficulty Levels:** Easy, Medium, Hard, Expert
 - **Level Lock:** Easy and Medium are always open; Hard and Expert unlock after completing `LEVEL_UNLOCK_GAMES` (3) games on the previous level. A locked card shows "🔒 Complete 3 games to unlock"; tapping it opens a modal with progress (`N/3`). Logic in `isLevelLocked()` (`constants/levels.ts`), used by `LevelBox` and `app/index.tsx`
-- **Onboarding Modal:** "Welcome to SUDOKU" modal on Home, hidden on first render (`useState(false)`) and shown after reading `hasSeenOnboarding` from SQLite — only while the player has no finished games (`globalScores.totalGames === 0`, read once with `useGameScoresStore.getState()`; stats are loaded before Home renders). "Show me how!" sets `hasSeenOnboarding="true"` and opens Instructions → never shown again. "Let's play!" sets it to `"false"` and only closes it → shown again on the next launch. The check is `!== "true"` on purpose: the stored `"false"` is a non-empty (truthy) string, so `!value` would hide it too. Maestro flows wait for `"SUDOKU|Let's play!"` and tap "Let's play!" as `optional` (on a simulator with no finished games the modal covers Home, and iOS hides "SUDOKU" behind it)
+- **First launch = consent, then onboarding:** Home's `firstLaunchStep` state (`"consent" | "onboarding" | null`, starts `null`). If no analytics consent is stored (`getStoredConsent() === null`) → the consent modal; its answer is saved (`saveAnalyticsConsent`) and then the onboarding check runs. Both modals share **one** `ConfirmationModal` slot chosen by a ternary (same component type in the same position → React keeps the `<Modal>` mounted and only swaps props): iOS can't present a Modal while another one is dismissing, so two separate modals would lose the second one. Don't split them back into two
+- **Onboarding Modal:** "Welcome to SUDOKU" modal on Home, shown after reading `hasSeenOnboarding` from SQLite (module-level `shouldShowOnboarding()`) — only while the player has no finished games (`globalScores.totalGames === 0`, read once with `useGameScoresStore.getState()`; stats are loaded before Home renders). "Show me how!" sets `hasSeenOnboarding="true"` and opens Instructions → never shown again. "Let's play!" sets it to `"false"` and only closes it → shown again on the next launch. The check is `!== "true"` on purpose: the stored `"false"` is a non-empty (truthy) string, so `!value` would hide it too. Maestro flows wait for `"SUDOKU|Let's play!|No thanks"` and tap "No thanks" and "Let's play!" as `optional` (on a fresh install the modals cover Home, and iOS hides "SUDOKU" behind them)
 - **Board Generation:** Backtracking algorithm with configurable cell removal, unique solution guaranteed
 - **Solution-based Validation:** Player input compared against pre-generated solution (not board rules)
 - **Clue System:** Spend points to reveal a cell (cost: 3 × factor); highlighted number on pad auto-clears after 5 seconds
@@ -267,7 +273,7 @@ expo_sudoku_app/
 ### Statistics & Scoring
 
 - **Global Stats:** Total games, max points, perfect games, good games, completed games, total play time
-- **Per-Level Stats:** Best time, max points, total games, win streak
+- **Per-Level Stats:** Best time, average time, max points, total games, win streak. The average is **computed, not stored**: `gameScoresService.getAverageTimeByLevel()` (SQL `AVG(time_seconds) … GROUP BY level` over `gameScores`, rounded) → covers all past games, needs no migration, and "reset stats" clears it with `gameScores`. Drizzle's `avg()` returns a string (or `null`) → `Number()` + `Math.round`
 - **Empty State:** Stats screen shows "No games yet" (🎯) until the first game is completed
 - **Persistence:** All stats stored in SQLite via Drizzle ORM
 
@@ -285,6 +291,30 @@ expo_sudoku_app/
 - Language (English/Español) — 🌐 card toggles, persisted
 - Vibration on/off
 - Sound on/off
+- Anonymous usage data on/off (analytics consent, `settings.analyticsOn` / `analyticsOff`)
+
+### Analytics (Phase 2, 2026-12)
+
+- **Module:** `utils/analytics.ts` — the only file that imports `mixpanel-react-native`
+- **Typed events:** `AnalyticsEvents` maps each event to its properties → `track("wrong_name", …)` or a missing property is a compile error. `track()` adds `language` (`i18n.language`) to every event; `initAnalytics` registers the super property `app_version`
+- **Events (7):**
+
+  | Event | Where | Properties |
+  | ----- | ----- | ---------- |
+  | `app_open` | `initializeDB` after `initAnalytics` | `total_games`, `daily_status` |
+  | `game_started` | `LevelGame` load paths in `Game.tsx` (new / resume / resume without save) | `level`, `resumed` |
+  | `daily_started` | `DailyGame` `load()` | `level`, `resumed` |
+  | `game_completed` | `completeGame` (level mode), before `saveCompletedGame` | `level`, `score`, `time_seconds`, `errors`, `clues_used`, `perfect` |
+  | `daily_completed` | `completeGame` (daily), chained **after** `loadDaily()` (streak includes today) | `level`, `score`, `time_seconds`, `errors`, `streak` |
+  | `game_abandoned` | first line of `handleGoBackAndSaveCurrent` (back button only; killing the app isn't counted) | `mode`, `level`, `time_seconds`, `filled_pct` |
+  | `hint_used` | `handleClueCount` | `mode`, `level`, `clues_left` |
+
+  Never call `track` from an effect that can re-run (double counting) — only from load functions and handlers
+- **Consent (opt-in):** `init(optOutTrackingDefault = true, …)` → nothing is sent until the player allows it. Stored in `settingsService` key `analyticsConsent` (`"granted"` / `"denied"`; anything else → `null` = not asked yet). `saveAnalyticsConsent()` saves, then `syncConsent()` calls `optInTracking()` / `optOutTracking()` **only when the state changes** (`optInTracking` sends a `$opt_in` event every time). Asked once on first launch (consent modal), changeable in Settings
+- **Privacy settings:** EU server `https://api-eu.mixpanel.com`, `setUseIpAddressForGeolocation(false)`, no IDFA, anonymous distinct id `$device:<UUID>`, `setLoggingEnabled(__DEV__)`. A `__DEV__` log `[analytics] ready, distinct id: …` confirms the native bridge (kept on purpose)
+- **No token → no-op:** `initAnalytics(token = process.env.EXPO_PUBLIC_MIXPANEL_TOKEN)` returns early without a token, and `track` uses `mixpanel?.` → the app and tests run without Mixpanel. Init errors go to `Sentry.captureException`
+- **Tokens:** two Mixpanel projects — "Sudoku.Jc" (production) and "Sudoku.Jc (dev)". Locally in `.env.local` (never committed); on EAS as an environment variable per environment (`eas.json` profiles set `"environment"`: development / preview / production)
+- **Privacy disclosure:** `app.json` `ios.privacyManifests` (`NSPrivacyTracking: false`; ProductInteraction + DeviceID → Analytics, CrashData + OtherDiagnosticData → AppFunctionality, none linked or tracking) → `PrivacyInfo.xcprivacy` on prebuild. `docs/app-privacy-policy.html` describes Sentry (US, always on, crash reports) and Mixpanel (EU, opt-in). A new event or property that collects a new kind of data must update the manifest, the policy and the store privacy answers
 
 ---
 
@@ -298,6 +328,7 @@ App Start
 RootLayout (_layout.tsx)
     ├── initializeDB()  →  run migrations, seed level rows
     ├── loadFromDatabase() → populate Zustand from SQLite
+    ├── initAnalytics() → track("app_open")
     ├── SQLiteProvider
     └── ColorModeProvider
          ↓
@@ -386,12 +417,12 @@ Player statistics and historical scores.
 {
   gameScore: { errorCount, points, level, time },
   globalScores: { maxPoints, totalGames, perfectGames, goodGames, completedGames, totalTimePlay },
-  scoresByLevels: [{ level, name, maxPoints, totalGames, bestTime, streak }],
+  scoresByLevels: [{ level, name, maxPoints, totalGames, bestTime, avgTime, streak }],
 
   // Actions
   setGameScore(), setGlobalScores(), setScoresByLevels(),
   resetGameScores(),       // wipes DB via clearAllData()
-  loadFromDatabase()       // reads SQLite → populates store
+  loadFromDatabase()       // reads SQLite → populates store (avgTime from getAverageTimeByLevel(), 0 for levels without games)
 }
 ```
 
@@ -461,7 +492,7 @@ const { level } = useLocalSearchParams();
 | Service              | Key methods                                             |
 | -------------------- | ------------------------------------------------------- |
 | `settingsService`    | get(key), set(key, value), remove(key)                  |
-| `gameScoresService`  | create(), getAll(), getByLevel(limit), getRecent(limit) |
+| `gameScoresService`  | create(), getAll(), getByLevel(limit), getRecent(limit), getAverageTimeByLevel() |
 | `globalStatsService` | get(), update(), incrementAfterGame()                   |
 | `levelStatsService`  | getAll(), getByLevel(), update(), incrementAfterGame()  |
 | `savedGamesService`  | save(), load(), delete(), exists()                      |
@@ -481,8 +512,13 @@ async function initializeDB(db) {
   await seedInitialData(db); // insert 4 levelStats rows + 1 globalStats row
   await loadFromDatabase(); // populate Zustand from DB
   await useDailyStore.getState().loadDaily(); // today's daily row + daily summary
+  await loadStoredLanguage();
+  await initAnalytics(); // Mixpanel (no-op without a token)
+  track("app_open", { total_games, daily_status });
 }
 ```
+
+The very first launch sends no `app_open`: consent isn't given yet at that point (Mixpanel's `$opt_in` marks the first visit instead).
 
 ---
 
@@ -712,6 +748,7 @@ Individual 9×9 grid cell with Reanimated animations (rotation + scale).
 **Props:** `{ cell, selected, highlighted, sameNumber, editable, isError, onPress, hideValue, spinKey }`
 
 - Spin: a new `spinKey` waits `FLIGHT_MS` (`withDelay`), then grows to 1.25, spins 360° once (800 ms) and shrinks back. Rotation restarts from 0 inside the animation (`withSequence(withTiming(0, { duration: 0 }), …)`), so it never depends on where the last spin ended. No timers, no global flag — each cell animates itself. The animated style is always applied (identity when idle)
+- Accessibility hint: `cell.hint` on editable cells, `cell.hintFilled` ("Double tap to highlight this number on the board") on filled ones (they're selectable too)
 - `hideValue`: text `opacity: 0` while the flying number is on its way (layout and accessibility label unchanged)
 
 - Grid lines: right/bottom borders in `colors.border` (both modes); 2.8 at 3×3 boundaries (`col`/`row` 2 and 5), 1 elsewhere
@@ -730,7 +767,7 @@ Row of 9 number buttons, each a `PadButton` subcomponent (hooks can't live insid
 
 #### SettingsBlock (`components/settings/SettingsBlock.tsx`)
 
-Container for all settings toggles: color mode, vibration, sound. Uses SVG icons.
+Container for all settings toggles: color mode, language, vibration, sound, analytics. Uses SVG icons (analytics uses an emoji). The analytics card reads `getStoredConsent()` on mount and saves with `saveAnalyticsConsent()`.
 
 #### SettingsCard (`components/settings/SettingsCard.tsx`)
 
@@ -791,7 +828,7 @@ Controlled expandable card with colored left bar.
 **Props:** `{ levelStats, levelColor, expanded, onPress }`
 
 - Collapsed: level name + max points + games
-- Expanded: 4 tiles (best time, max points, games, streak). Values are `numberOfLines={1} adjustsFontSizeToFit` (shrink instead of wrapping); labels are centered and may wrap to 2 lines (longer Spanish texts: "Puntos máximos")
+- Expanded: 5 tiles in two rows (`expandGrid` column → two `expandRow`s): times on top (best time | average time, "--" when 0), numbers below (max points | games | streak) — 5 in one row were too narrow for the Spanish labels. Values are `numberOfLines={1} adjustsFontSizeToFit` (shrink instead of wrapping); labels are centered and may wrap to 2 lines (longer Spanish texts: "Puntos máximos")
 - Animated with Reanimated layout animations: root is an `AnimatedPressable` with `layout={LinearTransition}` (siblings slide), summary/details use `entering={FadeIn}` / `exiting={FadeOut}`, arrow rotates via a Reanimated 4 CSS transition (`transitionProperty: "transform"`). Respects the system Reduce Motion setting
 
 ### Root
@@ -874,7 +911,7 @@ npm start           # Start Expo dev server
 npm run android     # Run on Android emulator
 npm run ios         # Run on iOS Simulator
 npm run web         # Run in browser
-npm run lint        # Run ESLint
+npm run lint        # Run ESLint (expo lint — hides warnings; use `npx eslint .` to see them, target: 0)
 npm run typecheck   # tsc --noEmit
 npm test            # Jest unit tests (__test__/)
 npm run test:e2e    # Maestro flows (maestro test .maestro/) — needs a running device/simulator with the app installed
@@ -966,12 +1003,15 @@ Three workflows in `.eas/workflows/`, run on Expo's infrastructure (not GitHub A
 - The Reanimated mock (`__mocks__/react-native-reanimated.js`) sets `__esModule: true` (otherwise `import Animated from …` gets the whole module and `Animated.View` is undefined); `useSharedValue` supports `.value`, `.get()` and `.set()`; `FadeIn` / `FadeOut` / `LinearTransition` are no-op chainable builders — add new layout animations there when a component uses them. `withTiming` / `withSequence` / `withDelay` are `jest.fn`s returning a plain value, so tests can assert an animation started (`jest.mocked(withDelay)` + `mockClear()`); `useReducedMotion` returns `false`
 - `useGameBoard.test.ts` builds a valid solved board by formula (`((r*3 + ⌊r/3⌋ + c) % 9) + 1`) and chooses the empty cells per test; mocks `dbServices`, `expo-haptics`, `expo-router`; fake timers; one handler call per `act` (handlers read `selectedCell` from the last render); texts asserted via `i18n.t(...)`. Run it after any change to the game loop. Daily mode: pass `{ dailyDate }` in the helper's `extraProps`; `dailyService` is mocked and `useDailyStore.setState({ loadDaily: jest.fn()... })` stubs the store action
 - Daily: `random.test` / `gameLogic.test` pin **golden values** of the seeded generator (an intended algorithm change must update them **and** bump `DAILY_GENERATOR_VERSION`); `daily.test` uses fixed date keys (no fake clock needed); `dailyStore.test` mocks `dailyService`; `DailyCard.test` mocks the store object and `useFocusEffect` (no DB)
+- Analytics: `mixpanel-react-native` is mapped to `__mocks__/mixpanel_react_native.js` (`Mixpanel` constructor returning `jest.fn`s; `hasOptedOutTracking` → `true`). `analytics.test` reloads the module per test (`jest.resetModules()` + `require`) because `utils/analytics.ts` keeps the instance in module state. **Any test that imports code using `track` must `jest.mock("@/utils/analytics")`** — otherwise the real module pulls in `@sentry/react-native` (ESM) and Jest fails with "Must use import to load ES Module". `useGameBoard.test` asserts the `track` calls
+- `GameBoard.test` mocks `useGameBoard` and `expo-router` (clue button label in English/Spanish); `gameScoresStore.test` mocks `dbServices` and checks `loadFromDatabase` merges `avgTime`. The SQL of `getAverageTimeByLevel` isn't unit-tested (DB mocked) — check it in the app
+- ESLint: `no-require-imports` is off for `__test__` / `__mocks__` (the `resetModules` + `require` pattern). Run `npx jest --clearCache` if Jest behaves oddly after a config change
 - Runs in CI via `ci-fast.yaml` together with lint and typecheck
 
 **E2E (Maestro):** `npm run test:e2e`
 
 - Flows: `smoke.yaml` (launch → Easy game loads), `gameplay.yaml` (cell + clue), `settings.yaml` (sound toggle), `stats.yaml` (`clearState` → empty state), `daily.yaml` (`clearState` → Daily card → Play → daily pill → save & back → Continue → Home card "In progress"; the level changes by weekday, so labels are matched with `.*`)
-- Every flow waits for `"SUDOKU|Let's play!"`, then taps "Let's play!" with `optional: true` (the onboarding modal only shows while there are no finished games, and it hides "SUDOKU" from Maestro; `stats.yaml` and `daily.yaml` use `clearState: true`, so it always shows there)
+- Every flow waits for `"SUDOKU|Let's play!|No thanks"`, then taps "No thanks" (consent) and "Let's play!" (onboarding) with `optional: true` (the modals hide "SUDOKU" from Maestro; `stats.yaml` and `daily.yaml` use `clearState: true`, so both always show there — those two wait for "No thanks" directly). Denying consent keeps E2E runs out of Mixpanel
 - Run them on a **Release** build (`npx expo run:ios --configuration Release`): with a dev build, `clearState` can open the dev-client launcher instead of the app
 - Flows assert English text → run them on a simulator/device set to English
 - Run locally against a simulator/emulator; not part of `ci-fast.yaml`. Per-level stats states can't be covered with Maestro (they'd need full completed games)
@@ -1019,7 +1059,8 @@ Migrations auto-run at app startup via `initializeDB()` (no `drizzle-kit migrate
 ### Native platform notes
 
 - **iOS:** minimum iOS 16.4 (since SDK 56). SDK 58's prebuild generates `SceneDelegate.swift` + `UIApplicationSceneManifest` (scene-based lifecycle required by the iOS 27 SDK) — nothing to configure; don't set `ios.enableSceneSupport`
-- **Android:** R8 minification is on by default for release builds since SDK 58 — always smoke-test a release build (`npx expo run:android --variant release`) after native dependency changes
+- **iOS privacy manifest:** declared in `app.json` `ios.privacyManifests` (never edit `ios/*/PrivacyInfo.xcprivacy` — it's regenerated by prebuild)
+- **Android:** R8 minification is on by default for release builds since SDK 58 — always smoke-test a release build (`npx expo run:android --variant release`) after native dependency changes (pending for `mixpanel-react-native`)
 - `app.json` plugins no longer list `expo-image` (it was only a transitive dependency of expo-router ≤ 55); `expo-status-bar` plugin was added by `expo install --fix` on SDK 57
 
 ---
