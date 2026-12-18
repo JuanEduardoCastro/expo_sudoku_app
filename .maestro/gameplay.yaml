@@ -5,10 +5,14 @@ appId: com.juancastro.sudokuapp
 #     text: "Continue"
 #     optional: true
 - extendedWaitUntil:
-    visible: "Let's play!"
+    visible: "SUDOKU|Let's play!|No thanks"
     timeout: 30000
 - tapOn:
+    text: "No thanks"
+    optional: true
+- tapOn:
     text: "Let's play!"
+    optional: true
 - assertVisible: "SUDOKU"
 - tapOn: "Easy difficulty"
 - tapOn:

@@ -1,9 +1,12 @@
 import { ErrorBoundary } from "@/components/shared/ErrorBoundary";
 import { ColorModeProvider } from "@/context/ColorModeContext";
 import migrations from "@/drizzle/migrations";
+import "@/i18n";
+import { loadStoredLanguage } from "@/i18n/language";
 import { initializeDbInstance, savedGamesService } from "@/store/dbServices";
 import * as schema from "@/store/schema";
-import { useBoardStore, useGameScoresStore } from "@/store/store_zustand";
+import { useBoardStore, useDailyStore, useGameScoresStore } from "@/store/store_zustand";
+import { initAnalytics, track } from "@/utils/analytics";
 import { migrateSettings } from "@/utils/migrateSettings";
 import * as Sentry from "@sentry/react-native";
 import { drizzle, ExpoSQLiteDatabase } from "drizzle-orm/expo-sqlite";
@@ -45,6 +48,14 @@ export default Sentry.wrap(function RootLayout() {
       await seedInitialData(drizzleDB);
       await migrateSettings();
       await useGameScoresStore.getState().loadFromDatabase();
+      await useDailyStore.getState().loadDaily();
+      await loadStoredLanguage();
+      await initAnalytics();
+
+      track("app_open", {
+        total_games: useGameScoresStore.getState().globalScores.totalGames,
+        daily_status: useDailyStore.getState().today?.status ?? "none",
+      });
 
       // TEMP: hardcoded stats for screenshot — remove after
       // __DEV__ && setDumbGlobalScores();
@@ -85,15 +96,19 @@ export default Sentry.wrap(function RootLayout() {
     <ErrorBoundary>
       <SQLite.SQLiteProvider databaseName={DB_NAME} onInit={initializeDB}>
         <ColorModeProvider>
-          <Stack screenOptions={{ contentStyle: { backgroundColor: "#0D0D1B" } }}>
+          <Stack screenOptions={{ contentStyle: { backgroundColor: "#14142A" } }}>
             <Stack.Screen name="index" options={{ headerShown: false, title: "Home" }} />
-            <Stack.Screen name="Game" options={{ headerShown: false, title: "Game" }} />
+            <Stack.Screen
+              name="Game"
+              options={{ headerShown: false, title: "Game", gestureEnabled: false }}
+            />
             <Stack.Screen name="Stats" options={{ headerShown: false, title: "Stats" }} />
             <Stack.Screen
               name="Instructions"
               options={{ headerShown: false, title: "Instructions" }}
             />
             <Stack.Screen name="Settings" options={{ headerShown: false, title: "Settings" }} />
+            <Stack.Screen name="Daily" options={{ headerShown: false, title: "Daily" }} />
             {__DEV__ && (
               <Stack.Screen
                 name="DesignPreview"

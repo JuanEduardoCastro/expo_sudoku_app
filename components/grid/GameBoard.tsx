@@ -1,6 +1,15 @@
 import { Board } from "@/app/Game";
 import { SCHEMES } from "@/constants/colors";
-import { BOARD_WIDTH, H_PAD, moderateScale, scale, verticalScale } from "@/constants/dimensions";
+import {
+  BOARD_WIDTH,
+  CELL_SIZE,
+  GAME_H_PAD,
+  PAD_GAP,
+  PAD_SIZE,
+  moderateScale,
+  scale,
+  verticalScale,
+} from "@/constants/dimensions";
 import { getLevels } from "@/constants/levels";
 import { SHADOW } from "@/constants/shadows";
 import { textVar } from "@/constants/textVar";
@@ -8,11 +17,15 @@ import { TColors } from "@/constants/types";
 import { useColorMode } from "@/context/ColorModeContext";
 import useGameBoard from "@/hooks/useGameBoard";
 import useStyles from "@/hooks/useStyles";
+import { formatDateKey } from "@/utils/formatters";
 import { useRouter } from "expo-router";
-import React from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import React, { useState } from "react";
+import { useTranslation } from "react-i18next";
+import { LayoutChangeEvent, Pressable, StyleSheet, View } from "react-native";
+import { useReducedMotion } from "react-native-reanimated";
 import AppText from "../shared/AppText";
 import ConfirmationModal from "../shared/ConfirmationModal";
+import FlyingNumber from "./FlyingNumber";
 import NumberCell from "./NumberCell";
 import NumberPad from "./NumberPad";
 
@@ -23,24 +36,33 @@ export type GameBoardProps = {
   initialTimer?: number;
   initialClues?: number;
   initialTimerMultiplier?: number;
+  dailyDate?: string;
 };
 
 const GameBoard = (props: GameBoardProps) => {
   const { colorMode } = useColorMode();
   const { colors, styles } = useStyles(createStyles);
+  const { t } = useTranslation();
   const router = useRouter();
+  const reduceMotion = useReducedMotion();
+
+  const [boardLayout, setBoardLayout] = useState({ x: 0, y: 0 });
+  const [padLayout, setPadLayout] = useState({ x: 0, y: 0, width: 0, height: 0 });
+
+  const saveBoardLayout = (e: LayoutChangeEvent) => setBoardLayout(e.nativeEvent.layout);
+  const savePadLayout = (e: LayoutChangeEvent) => setPadLayout(e.nativeEvent.layout);
 
   const levels = getLevels(SCHEMES);
 
   const levelDisplay = levels[props.level - 1] ? levels[props.level - 1].color : colors.lightgray;
 
+  const { dailyDate } = props;
+
   const {
     board,
     selectedCell,
     highlightedCells,
-    rotatedCells,
-    rotate,
-    setRotate,
+    spin,
     clueCell,
     activeNumber,
     errorCell,
@@ -63,15 +85,32 @@ const GameBoard = (props: GameBoardProps) => {
     timer,
     formatTimer,
     notification,
-    resetBoard,
     isNewScoreRecord,
     isNewTimeRecord,
+    padShake,
+    clearFlight,
+    flight,
   } = useGameBoard(props);
+
+  const flying = reduceMotion ? null : flight;
+  const BOARD_BORDER = 1.5;
+
+  const flightPath = flying && {
+    from: {
+      x: padLayout.x + padLayout.width / 2 + (flying.number - 5) * (PAD_SIZE + PAD_GAP),
+      y: padLayout.y + padLayout.height / 2,
+    },
+    to: {
+      x: boardLayout.x + BOARD_BORDER + flying.col * CELL_SIZE + CELL_SIZE / 2,
+      y: boardLayout.y + BOARD_BORDER + flying.row * CELL_SIZE + CELL_SIZE / 2,
+    },
+  };
+
   return (
     <View style={styles.container}>
-      <View style={[styles.topBar, SHADOW.standar]}>
+      <View style={[styles.topBar, SHADOW.standard]}>
         <Pressable
-          accessibilityLabel="Save and go back"
+          accessibilityLabel={t("game.saveAndBack")}
           accessibilityRole="button"
           onPress={handleGoBackAndSaveCurrent}
         >
@@ -80,7 +119,11 @@ const GameBoard = (props: GameBoardProps) => {
         <View
           style={[
             styles.levelPill,
-            { backgroundColor: levelDisplay + "28" },
+            dailyDate
+              ? { backgroundColor: colors.accentBase }
+              : {
+                  backgroundColor: levelDisplay + "28",
+                },
             { borderColor: colors.accentSoft, borderWidth: colorMode === "light" ? 1 : 0 },
           ]}
         >
@@ -93,12 +136,20 @@ const GameBoard = (props: GameBoardProps) => {
             ]}
           />
           <AppText
+            numberOfLines={1}
+            adjustsFontSizeToFit
             style={[
               styles.levelPillText,
-              { color: colorMode === "light" ? colors.accentBase : levelDisplay },
+              {
+                color: dailyDate
+                  ? colors.accentLight
+                  : colorMode === "light"
+                    ? colors.accentBase
+                    : levelDisplay,
+              },
             ]}
           >
-            {levelString}
+            {dailyDate ? `📅 ${t("daily.pill", { date: formatDateKey(dailyDate) })}` : levelString}
           </AppText>
         </View>
         <AppText style={styles.timeLabel}>{formatTimer(timer!)}</AppText>
@@ -106,9 +157,9 @@ const GameBoard = (props: GameBoardProps) => {
 
       <View style={{ height: verticalScale(14) }} />
 
-      <View style={[styles.scoreCard, SHADOW.standar]}>
+      <View style={[styles.scoreCard, SHADOW.standard]}>
         <View style={styles.scoreBlock}>
-          <AppText style={styles.scoreCaption}>SCORE</AppText>
+          <AppText style={styles.scoreCaption}>{t("game.score")}</AppText>
           <AppText style={styles.scoreNum} adjustsFontSizeToFit numberOfLines={1}>
             {score}
           </AppText>
@@ -118,7 +169,7 @@ const GameBoard = (props: GameBoardProps) => {
           <AppText style={styles.factorNum}>{factor}</AppText>
         </View>
         <View style={styles.scoreBlock}>
-          <AppText style={styles.scoreCaption}>ERRORS</AppText>
+          <AppText style={styles.scoreCaption}>{t("game.errors")}</AppText>
           <View style={styles.dotRow}>
             {[0, 1, 2].map((i) => (
               <View
@@ -135,24 +186,27 @@ const GameBoard = (props: GameBoardProps) => {
 
       <View style={{ height: verticalScale(14) }} />
 
-      <View style={[styles.boardWrap, SHADOW.standar]}>
+      <View style={[styles.boardWrap, SHADOW.standard]} onLayout={saveBoardLayout}>
         {board.map((row, rowIndex) => (
-          <View key={rowIndex} style={{ flexDirection: "row" }}>
+          <View
+            key={rowIndex}
+            style={{ flexDirection: "row", zIndex: selectedCell?.row === rowIndex ? 1 : 0 }}
+          >
             {row.map((cell, colIndex) => (
               <NumberCell
                 key={`${rowIndex},${colIndex}`}
                 cell={cell}
                 onPress={handleCellPress}
                 highlighted={
-                  highlightedCells.has(`${rowIndex},${colIndex}`) ||
-                  (activeNumber !== null && cell.value === activeNumber)
+                  highlightedCells.has(`${rowIndex},${colIndex}`)
+                  // || (activeNumber !== null && cell.value === activeNumber)
                 }
-                rotatesCells={rotatedCells.has(`${rowIndex},${colIndex}`)}
+                sameNumber={activeNumber !== null && cell.value === activeNumber}
                 selected={selectedCell?.row === cell.row && selectedCell?.col === cell.col}
-                rotate={rotate}
-                setRotate={setRotate}
                 editable={cell.editable}
                 isError={errorCell?.row === cell.row && errorCell?.col === cell.col}
+                hideValue={flying?.row === rowIndex && flying?.col === colIndex}
+                spinKey={spin?.cells.has(`${rowIndex},${colIndex}`) ? spin.key : undefined}
               />
             ))}
           </View>
@@ -163,13 +217,13 @@ const GameBoard = (props: GameBoardProps) => {
 
       <View style={styles.bottomRow}>
         <Pressable
-          accessibilityLabel={`Clues remaining: ${remainingClues}`}
-          accessibilityHint="One tap to reveal a number in the selected cell"
+          accessibilityLabel={t("game.cluesA11y", { clues: remainingClues })}
+          accessibilityHint={t("game.cluesHint")}
           accessibilityRole="button"
           style={styles.clueRow}
           onPress={handleClueCount}
         >
-          <AppText style={styles.clueCaption}>CLUES</AppText>
+          <AppText style={styles.clueCaption}>{t("game.clues")}</AppText>
           <View style={styles.dotRow}>
             {[0, 1, 2].map((i) => (
               <View
@@ -197,22 +251,33 @@ const GameBoard = (props: GameBoardProps) => {
       </View>
 
       <View style={{ height: verticalScale(14) }} />
-
-      <NumberPad
-        onPress={handleClickNumberPad}
-        clueCell={clueCell}
-        completedNumbers={completedNumbers}
-      />
+      <View onLayout={savePadLayout}>
+        <NumberPad
+          onPress={handleClickNumberPad}
+          clueCell={clueCell}
+          completedNumbers={completedNumbers}
+          shake={padShake}
+        />
+      </View>
+      {flying && flightPath && (
+        <FlyingNumber
+          key={flying.key}
+          number={flying.number}
+          from={flightPath.from}
+          to={flightPath.to}
+          onDone={clearFlight}
+        />
+      )}
 
       {
         <ConfirmationModal
           visible={noCluesModal}
-          title={"No clues left!"}
+          title={t("game.noCluesTitle")}
           icon={"💡"}
-          content={"You've used all your clues for this game."}
-          content2={"Keep going - you've got this!"}
+          content={t("game.noCluesContent")}
+          content2={t("game.noCluesContent2")}
           acceptOnPress={() => setNoCluesModal(false)}
-          acceptText={"Got it!"}
+          acceptText={t("common.gotIt")}
           // future: add "watch ad" button here
         />
       }
@@ -221,13 +286,12 @@ const GameBoard = (props: GameBoardProps) => {
           visible={gameCompleteModal}
           isFinishedModal={true}
           icon={"🎉"}
-          title={"Game complete!"}
+          title={t("game.completeTitle")}
           acceptOnPress={() => {
             setGameCompleteModal(false);
             router.back();
-            resetBoard();
           }}
-          acceptText={"Continue"}
+          acceptText={t("common.continue")}
           finishedData={{ score, timer, errors, isNewScoreRecord, isNewTimeRecord }}
         />
       }
@@ -235,11 +299,11 @@ const GameBoard = (props: GameBoardProps) => {
         <ConfirmationModal
           visible={streakBrokeModal}
           icon={"⚠️"}
-          title={"Oh no!"}
-          content={"You lost your streak!"}
-          content2={"Keep going - the game is not over!"}
+          title={t("game.streakTitle")}
+          content={t("game.streakContent")}
+          content2={t("game.streakContent2")}
           acceptOnPress={() => setStreakBrokeModal(false)}
-          acceptText={"Continue"}
+          acceptText={t("common.continue")}
         />
       }
     </View>
@@ -253,7 +317,7 @@ const createStyles = (colors: TColors) =>
     container: {
       flex: 1,
       justifyContent: "flex-start",
-      padding: H_PAD,
+      padding: GAME_H_PAD,
     },
     topBar: {
       backgroundColor: colors.surface,
@@ -293,11 +357,12 @@ const createStyles = (colors: TColors) =>
       ...textVar.mediumBold,
     },
     timeLabel: {
-      width: scale(60),
+      minWidth: scale(60),
       color: colors.text,
       ...textVar.baseBold,
       letterSpacing: 1,
       textAlign: "right",
+      fontVariant: ["tabular-nums"],
     },
     scoreCard: {
       backgroundColor: colors.surface,

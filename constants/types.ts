@@ -1,4 +1,4 @@
-import { StyleSheet } from "react-native";
+import { ImageStyle, TextStyle, ViewStyle } from "react-native";
 import { ACCENT, BNW, COLORS, SCHEMES, SHARED } from "./colors";
 
 export type ColorModeProps = "light" | "dark";
@@ -41,7 +41,10 @@ export type TColors = typeof COLORS.light &
   typeof ACCENT &
   typeof SCHEMES;
 
-export interface Styles<T extends StyleSheet.NamedStyles<T>> {
+export type NamedStyles<T> = {
+  [P in keyof T]: ViewStyle | TextStyle | ImageStyle;
+};
+export interface Styles<T extends NamedStyles<T>> {
   colors: TColors;
   styles: T;
 }

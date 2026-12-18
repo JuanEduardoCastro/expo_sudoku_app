@@ -1,3 +1,6 @@
+import { DailySummary } from "@/utils/daily";
+import { DailyChallenges } from "./schema";
+
 export interface UseNotificationMessageStateTypes {
   notification: {
     message: string | null;
@@ -63,6 +66,7 @@ interface ScoresLevels {
   maxPoints: number;
   totalGames: number;
   bestTime: number;
+  avgTime: number;
   streak: number;
 }
 
@@ -71,4 +75,11 @@ export interface SavedGameAwareness extends UseBoardStateTypes {
   savedGameLevel: number | null;
   setHasSavedGame: (hasSavedGame: boolean) => void;
   setSavedGameLevel: (level: number | null) => void;
+}
+
+export interface UseDailyStoreTypes {
+  todayKey: string;
+  today: DailyChallenges | null;
+  summary: DailySummary;
+  loadDaily: () => Promise<void>;
 }

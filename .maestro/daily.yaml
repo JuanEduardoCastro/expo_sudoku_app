@@ -1,0 +1,29 @@
+appId: com.juancastro.sudokuapp
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "No thanks"
+    timeout: 30000
+- tapOn:
+    text: "No thanks"
+- tapOn:
+    text: "Let's play!"
+- assertVisible: "SUDOKU"
+
+- tapOn: "Daily challenge, .*, Not played yet"
+
+- assertVisible: "Today: .*"
+- tapOn: "Play"
+
+- assertVisible: ".*Daily · .*"
+- assertVisible: "Number 1"
+
+- tapOn: "Save and go back"
+- assertVisible: "Continue"
+- tapOn: "Continue"
+- assertVisible: ".*Daily · .*"
+
+- tapOn: "Save and go back"
+- tapOn: "Go back"
+- assertVisible: "Daily challenge, .*, In progress"

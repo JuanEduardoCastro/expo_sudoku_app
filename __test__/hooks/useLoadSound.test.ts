@@ -18,6 +18,7 @@ const mockSeekTo = jest.fn();
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockGet.mockResolvedValue(null);
 
   (useAudioPlayer as jest.Mock).mockReturnValue({
     play: mockPlay,
@@ -27,7 +28,7 @@ beforeEach(() => {
 
 describe("useLoadSound", () => {
   it("default soundEnabled to true", async () => {
-    const { result } = renderHook(() => useLoadSound());
+    const { result } = await renderHook(() => useLoadSound());
 
     await act(async () => {});
 
@@ -37,7 +38,7 @@ describe("useLoadSound", () => {
   it("loads soundEnabled=false from settingsService on mount", async () => {
     mockGet.mockResolvedValue("false");
 
-    const { result } = renderHook(() => useLoadSound());
+    const { result } = await renderHook(() => useLoadSound());
     await act(async () => {});
 
     expect(result.current.soundEnabled).toBe(false);
@@ -46,7 +47,7 @@ describe("useLoadSound", () => {
   it("calls seekTo(0) and play() when soundEnabled is true", async () => {
     mockGet.mockResolvedValue("true");
 
-    const { result } = renderHook(() => useLoadSound());
+    const { result } = await renderHook(() => useLoadSound());
 
     await act(async () => {});
 
@@ -61,7 +62,7 @@ describe("useLoadSound", () => {
   it("does NOT call play() when soundEnabled is false", async () => {
     mockGet.mockResolvedValue("false");
 
-    const { result } = renderHook(() => useLoadSound());
+    const { result } = await renderHook(() => useLoadSound());
 
     await act(async () => {});
 
@@ -73,7 +74,7 @@ describe("useLoadSound", () => {
   });
 
   it("presist new value via settingsService.set when setSoundEnabled is called", async () => {
-    const { result } = renderHook(() => useLoadSound());
+    const { result } = await renderHook(() => useLoadSound());
     await act(async () => {});
 
     await act(async () => {

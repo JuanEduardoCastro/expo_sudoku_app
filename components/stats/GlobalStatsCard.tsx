@@ -15,7 +15,7 @@ const GlobalStatsCard = ({ title, value }: GlobalStatsCardProps) => {
   const { styles } = useStyles(createStyles);
 
   return (
-    <View style={styles.statCard}>
+    <View style={[styles.statCard /* SHADOW.standard */]}>
       <AppText style={styles.statCardValue}>{value}</AppText>
       <AppText style={styles.statCardLabel}>{title}</AppText>
     </View>

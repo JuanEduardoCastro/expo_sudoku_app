@@ -1,7 +1,7 @@
 export const SHADOW = {
   // offset-x | offset-y | blur-radius | spread-radius | color + opacity
-  standar: {
-    boxShadow: "1px 2px 10px 0px rgb(113, 129, 193, 0.09)",
+  standard: {
+    boxShadow: "1px 4px 4px 0px rgb(113, 129, 193, 0.05)",
   },
   small: {
     boxShadow: "1px 1px 1px 0px rgba(16, 16, 20, 0.20)",
