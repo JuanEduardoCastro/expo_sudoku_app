@@ -4,7 +4,7 @@
 
 A feature-rich Sudoku mobile application built with React Native and Expo SDK 58. The app provides a complete Sudoku gaming experience with multiple difficulty levels, score tracking, statistics, sound effects, haptic feedback, and theme support.
 
-**Version:** 0.2.0
+**Version:** 1.2.0
 **Platform:** iOS (minimum 16.4), Android, Web
 **Bundle ID (iOS):** com.juancastro.sudokuapp
 **Package (Android):** com.juancastro.sudokuapp

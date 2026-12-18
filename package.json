@@ -1,7 +1,7 @@
 {
   "name": "expo-sudoku-app",
   "main": "expo-router/entry",
-  "version": "0.2.0",
+  "version": "1.2.0",
   "homepage": "https://github.com/JuanEduardoCastro/expo_sudoku_app",
   "repository": {
     "type": "git",
