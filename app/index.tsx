@@ -10,10 +10,17 @@ import { TColors } from "@/constants/types";
 import useStyles from "@/hooks/useStyles";
 import { savedGamesService, settingsService } from "@/store/dbServices";
 import { useBoardStore, useGameScoresStore } from "@/store/store_zustand";
+import { AnalyticsConsent, getStoredConsent, saveAnalyticsConsent } from "@/utils/analytics";
 import { useRouter } from "expo-router";
 import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
+
+async function shouldShowOnboarding(): Promise<boolean> {
+  const hasSeenOnboarding = await settingsService.get("hasSeenOnboarding");
+  const gamesPlayed = useGameScoresStore.getState().globalScores.totalGames;
+  return hasSeenOnboarding !== "true" && gamesPlayed === 0;
+}
 
 const Index = () => {
   const { styles } = useStyles(createStyles);
@@ -23,7 +30,7 @@ const Index = () => {
   const { scoresByLevels } = useGameScoresStore();
 
   const [warningModal, setWarningModal] = useState(false);
-  const [onboardingModal, setOnboardingModal] = useState(false);
+  const [firstLaunchStep, setFirstLaunchStep] = useState<"consent" | "onboarding" | null>(null);
   const [pendingLevel, setPendingLevel] = useState<number | null>(null);
   const [lockedModal, setLockedModal] = useState(false);
   const [lockedLevel, setLockedLevel] = useState<number | null>(null);
@@ -39,14 +46,14 @@ const Index = () => {
     scoresByLevels.find((score) => score.level === (lockedLevel ?? 0) - 1)?.totalGames ?? 0;
 
   useEffect(() => {
-    const checkOnboarding = async () => {
-      const hasSeenOnboarding = await settingsService.get("hasSeenOnboarding");
-      const gamesPlayed = useGameScoresStore.getState().globalScores.totalGames;
-      if (hasSeenOnboarding !== "true" && gamesPlayed === 0) {
-        setOnboardingModal(true);
+    const checkFirstLaunch = async () => {
+      if ((await getStoredConsent()) === null) {
+        setFirstLaunchStep("consent");
+      } else if (await shouldShowOnboarding()) {
+        setFirstLaunchStep("onboarding");
       }
     };
-    checkOnboarding();
+    checkFirstLaunch();
   }, []);
 
   const handleDisabledLevelPress = (levelId: number) => {
@@ -75,12 +82,17 @@ const Index = () => {
   const handleAcceptOnboarding = () => {
     settingsService.set("hasSeenOnboarding", "true");
     router.push("/Instructions");
-    setOnboardingModal(false);
+    setFirstLaunchStep(null);
   };
 
   const handleCancelOnboarding = () => {
     settingsService.set("hasSeenOnboarding", "false");
-    setOnboardingModal(false);
+    setFirstLaunchStep(null);
+  };
+
+  const handleConsent = async (consent: AnalyticsConsent) => {
+    await saveAnalyticsConsent(consent);
+    setFirstLaunchStep((await shouldShowOnboarding()) ? "onboarding" : null);
   };
 
   return (
@@ -119,16 +131,31 @@ const Index = () => {
         acceptText={t("home.newGame")}
         acceptOnPress={handleConfirmNewGame}
       />
-      <ConfirmationModal
-        visible={onboardingModal}
-        title={t("home.welcomeTitle")}
-        icon="😁"
-        content={t("home.welcomeContent")}
-        acceptText={t("home.showMeHow")}
-        acceptOnPress={handleAcceptOnboarding}
-        cancelText={t("home.letsPlay")}
-        cancelOnPress={handleCancelOnboarding}
-      />
+      {firstLaunchStep === "consent" ? (
+        <ConfirmationModal
+          visible
+          title={t("consent.title")}
+          icon="📝"
+          content={t("consent.content")}
+          content2={t("consent.content2")}
+          acceptText={t("consent.allow")}
+          acceptOnPress={() => handleConsent("granted")}
+          cancelText={t("consent.deny")}
+          cancelOnPress={() => handleConsent("denied")}
+        />
+      ) : (
+        <ConfirmationModal
+          visible={firstLaunchStep === "onboarding"}
+          title={t("home.welcomeTitle")}
+          icon="😁"
+          content={t("home.welcomeContent")}
+          acceptText={t("home.showMeHow")}
+          acceptOnPress={handleAcceptOnboarding}
+          cancelText={t("home.letsPlay")}
+          cancelOnPress={handleCancelOnboarding}
+        />
+      )}
+
       <ConfirmationModal
         visible={lockedModal}
         title={t("home.lockedTitle", { level: lockedLevelName })}

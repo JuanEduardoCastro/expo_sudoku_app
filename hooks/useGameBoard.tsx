@@ -15,6 +15,7 @@ import {
   useGameScoresStore,
   useNotificationMessageStore,
 } from "@/store/store_zustand";
+import { track } from "@/utils/analytics";
 import { checkCol, checkGame, checkGrid, checkRow, pickStartingNumber } from "@/utils/gameLogic";
 import { useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -279,6 +280,15 @@ const useGameBoard = ({
           timeSeconds: timer,
         })
         .then(() => useDailyStore.getState().loadDaily())
+        .then(() =>
+          track("daily_completed", {
+            level,
+            score: computed,
+            time_seconds: timer,
+            errors,
+            streak: useDailyStore.getState().summary.currentStreak,
+          }),
+        )
         .catch((error) => {
           __DEV__ && console.error("Error saving daily: ", error);
         });
@@ -292,6 +302,14 @@ const useGameBoard = ({
         (prevLevelStats?.bestTime ?? 0) === 0 || timer < (prevLevelStats?.bestTime ?? Infinity);
       setIsNewScoreRecord(newScoreRecord);
       setIsNewTimeRecord(newTimeRecord);
+      track("game_completed", {
+        level,
+        score: computed,
+        time_seconds: timer,
+        errors,
+        clues_used: clueCount - remainingClues,
+        perfect: errors === 0,
+      });
       saveCompletedGame({ level, points: computed, timeSeconds: timer, errorCount: errors })
         .then(() => {
           __DEV__ && console.log("game saved to database");
@@ -388,6 +406,13 @@ const useGameBoard = ({
   };
 
   const handleGoBackAndSaveCurrent = async () => {
+    const filledCells = board.flat().filter((cell) => cell.value !== null).length;
+    track("game_abandoned", {
+      mode: dailyDate ? "daily" : "level",
+      level,
+      time_seconds: timer,
+      filled_pct: Math.round((filledCells / 81) * 100),
+    });
     await saveCurrentGame();
     if (dailyDate) {
       await useDailyStore.getState().loadDaily();
@@ -405,6 +430,11 @@ const useGameBoard = ({
     }
     if (selectedCell !== null) {
       setRemainingClues((prev) => prev - 1);
+      track("hint_used", {
+        mode: dailyDate ? "daily" : "level",
+        level,
+        clues_left: remainingClues - 1,
+      });
       setScore(Math.max(0, score - CLUE_COST_MULTIPLAYER * factor));
       setClueCell(solutionBoard[selectedCell!.row][selectedCell!.col].value);
       if (cluetimeoutRef.current) clearTimeout(cluetimeoutRef.current);

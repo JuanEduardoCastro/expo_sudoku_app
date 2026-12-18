@@ -96,4 +96,24 @@ describe("NumberCell", () => {
       await i18n.changeLanguage("en");
     });
   });
+
+  it("tells screen readers an empty cell can be selected", async () => {
+    const { getByHintText } = await render(
+      <NumberCell cell={makeCell({ value: null, editable: true })} onPress={jest.fn()} />,
+    );
+
+    expect(getByHintText(i18n.t("cell.hint"))).toBeTruthy();
+  });
+
+  it("tells screen readers a filled cell highlights its number", async () => {
+    const { getByHintText, queryByHintText } = await render(
+      <NumberCell
+        cell={makeCell({ value: 6, editable: false, given: true })}
+        onPress={jest.fn()}
+      />,
+    );
+
+    expect(getByHintText(i18n.t("cell.hintFilled"))).toBeTruthy();
+    expect(queryByHintText(i18n.t("cell.hint"))).toBeNull();
+  });
 });

@@ -13,5 +13,9 @@ module.exports = defineConfig([
     languageOptions: {
       globals: { jest: "readonly" },
     },
+    rules: {
+      // jest.resetModules() + require() loads a fresh module per test (see analytics.test.ts)
+      "@typescript-eslint/no-require-imports": "off",
+    },
   },
 ]);

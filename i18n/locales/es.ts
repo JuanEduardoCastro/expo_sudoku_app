@@ -10,6 +10,8 @@ const es: typeof en = {
     soundOn: "Sonido activado",
     soundOff: "Sonido desactivado",
     language: "Idioma: Español",
+    analyticsOn: "Compartiendo datos de uso anónimos",
+    analyticsOff: "Sin compartir datos de uso",
   },
   common: {
     loading: "Cargando...",
@@ -73,6 +75,15 @@ const es: typeof en = {
       "Necesitas completar {{count}} partidas en el nivel {{previous}} para desbloquear el nivel {{level}}.",
     lockedProgress: "Progreso: {{done}}/{{total}}",
   },
+  consent: {
+    title: "Ayúdanos a mejorar",
+    content:
+      "Comparte datos de uso anónimos, como partidas iniciadas y completadas. No se recopila información personal.",
+    content2: "Puedes cambiarlo cuando quieras en Ajustes.",
+    allow: "Permitir",
+    deny: "No, gracias",
+  },
+
   game: {
     saveAndBack: "Guardar y volver",
     score: "PUNTOS",
@@ -102,6 +113,7 @@ const es: typeof en = {
     given: "Fila {{row}}, columna {{col}}, valor {{value}}, número inicial",
     empty: "Fila {{row}}, columna {{col}}, vacía",
     hint: "Toca dos veces para seleccionar",
+    hintFilled: "Toca dos veces para resaltar este número en el tablero",
   },
   pad: {
     number: "Número {{number}}",
@@ -125,6 +137,7 @@ const es: typeof en = {
     gameCount_other: "{{count}} partidas",
     playToSee: "Juega una partida para ver las estadísticas de este nivel.",
     bestTime: "Mejor tiempo",
+    avgTime: "Tiempo promedio",
     games: "Partidas",
     streak: "Racha",
   },

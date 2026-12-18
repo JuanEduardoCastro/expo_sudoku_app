@@ -6,6 +6,7 @@ import { loadStoredLanguage } from "@/i18n/language";
 import { initializeDbInstance, savedGamesService } from "@/store/dbServices";
 import * as schema from "@/store/schema";
 import { useBoardStore, useDailyStore, useGameScoresStore } from "@/store/store_zustand";
+import { initAnalytics, track } from "@/utils/analytics";
 import { migrateSettings } from "@/utils/migrateSettings";
 import * as Sentry from "@sentry/react-native";
 import { drizzle, ExpoSQLiteDatabase } from "drizzle-orm/expo-sqlite";
@@ -49,6 +50,12 @@ export default Sentry.wrap(function RootLayout() {
       await useGameScoresStore.getState().loadFromDatabase();
       await useDailyStore.getState().loadDaily();
       await loadStoredLanguage();
+      await initAnalytics();
+
+      track("app_open", {
+        total_games: useGameScoresStore.getState().globalScores.totalGames,
+        daily_status: useDailyStore.getState().today?.status ?? "none",
+      });
 
       // TEMP: hardcoded stats for screenshot — remove after
       // __DEV__ && setDumbGlobalScores();

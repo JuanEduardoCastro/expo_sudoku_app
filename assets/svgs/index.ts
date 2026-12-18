@@ -1,3 +1,4 @@
+export { default as AnalyticsIcon } from "./analytics.svg";
 export { default as ColorModeIcon } from "./colorMode.svg";
 export { default as LanguageIcon } from "./language.svg";
 export { default as SoundDisabledIcon } from "./soundDisabled.svg";

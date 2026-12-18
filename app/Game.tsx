@@ -7,6 +7,7 @@ import useLevel from "@/hooks/useLevel";
 import useStyles from "@/hooks/useStyles";
 import { dailyService, savedGamesService } from "@/store/dbServices";
 import { useBoardStore, useGameScoresStore } from "@/store/store_zustand";
+import { track } from "@/utils/analytics";
 import { getDailyLevel, getDailyRandom, getDateKey } from "@/utils/daily";
 import { generatesBoard } from "@/utils/gameLogic";
 import { Redirect, useLocalSearchParams } from "expo-router";
@@ -95,9 +96,11 @@ const DailyGame = ({ date }: { date: string }) => {
           timer: row.timeSeconds,
           clues: row.remainingClues,
         });
+        track("daily_started", { level, resumed: true });
       } else {
         const { board, solution } = generatesBoard(difficulty, getDailyRandom(date));
         setGame({ board, solution, timer: 0 });
+        track("daily_started", { level, resumed: false });
       }
     };
 
@@ -148,6 +151,7 @@ const LevelGame = () => {
         setBoard(newBoard);
         setSolution(newSolution);
         setIsReady(true);
+        track("game_started", { level: levelId, resumed: false });
       }, 0);
     }
   }, [difficulty, resume]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -166,12 +170,14 @@ const LevelGame = () => {
           setLevel(game.level);
           setIsReady(true);
           setInitialClues(game.remainingClues);
+          track("game_started", { level: game.level, resumed: true });
         } else {
           const { board: newBoard, solution: newSolution } = generatesBoard(difficulty);
           setBoard(newBoard);
           setSolution(newSolution);
           resetBoard();
           setLevel(levelId);
+          track("game_started", { level: levelId, resumed: false });
         }
       } catch (error) {
         __DEV__ && console.error("Failed to load saved game:", error);

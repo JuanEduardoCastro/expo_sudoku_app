@@ -8,6 +8,8 @@ const en = {
     soundOn: "Sound enabled",
     soundOff: "Sound disabled",
     language: "Language: English",
+    analyticsOn: "Sharing anonymous usage data",
+    analyticsOff: "Not sharing usage data",
   },
   common: {
     loading: "Loading...",
@@ -70,6 +72,14 @@ const en = {
       "You need to complete {{count}} games in {{previous}} level to unlock {{level}} level.",
     lockedProgress: "Progress: {{done}}/{{total}}",
   },
+  consent: {
+    title: "Help us improve",
+    content:
+      "Share anonymous usage data, like games started and completed. No personal information is collected.",
+    content2: "You can change this anytime in Settings.",
+    allow: "Allow",
+    deny: "No thanks",
+  },
   game: {
     saveAndBack: "Save and go back",
     score: "SCORE",
@@ -99,6 +109,7 @@ const en = {
     given: "Row {{row}}, column {{col}} value {{value}}, given",
     empty: "Row {{row}}, column {{col}}, empty",
     hint: "Double tap to select",
+    hintFilled: "Double tap to highlight this number on the board",
   },
   pad: {
     number: "Number {{number}}",
@@ -122,6 +133,7 @@ const en = {
     gameCount_other: "{{count}} games",
     playToSee: "Play a game to see stats for this level.",
     bestTime: "Best time",
+    avgTime: "Average time",
     games: "Games",
     streak: "Streak",
   },

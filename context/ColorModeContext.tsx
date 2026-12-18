@@ -32,7 +32,7 @@ export const ColorModeProvider = ({ children }: ColorModeProviderProps) => {
       }
     };
     checkLocalStorage();
-  }, []);
+  }, [systemColorScheme]);
 
   const toggleColorMode = async () => {
     const newMode = colorMode === "light" ? "dark" : "light";

@@ -1,4 +1,4 @@
-import { desc, eq } from "drizzle-orm";
+import { avg, desc, eq } from "drizzle-orm";
 import { drizzle, ExpoSQLiteDatabase } from "drizzle-orm/expo-sqlite";
 import { SQLiteDatabase } from "expo-sqlite";
 import * as schema from "./schema";
@@ -63,6 +63,15 @@ export const gameScoresService = {
       .from(schema.gameScores)
       .orderBy(desc(schema.gameScores.completedAt))
       .limit(limit);
+  },
+
+  async getAverageTimeByLevel(): Promise<Record<number, number>> {
+    const rows = await db
+      .select({ level: schema.gameScores.level, avgTime: avg(schema.gameScores.timeSeconds) })
+      .from(schema.gameScores)
+      .groupBy(schema.gameScores.level);
+
+    return Object.fromEntries(rows.map((row) => [row.level, Math.round(Number(row.avgTime ?? 0))]));
   },
 };
 
