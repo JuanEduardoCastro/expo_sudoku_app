@@ -113,6 +113,9 @@ const es: typeof en = {
     pausedTitle: "En pausa",
     pausedContent: "El tiempo está detenido y el tablero oculto. ¡Tómate tu tiempo!",
     resume: "Reanudar",
+    streakA11y_one: "Racha de victorias: {{count}} partida",
+    streakA11y_other: "Racha de victorias: {{count}} partidas",
+    streakLostA11y: "Racha perdida. Era de {{count}}",
   },
   finished: {
     score: "Puntos",

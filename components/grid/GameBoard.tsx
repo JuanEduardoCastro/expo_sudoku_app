@@ -93,6 +93,8 @@ const GameBoard = (props: GameBoardProps) => {
     paused,
     pauseGame,
     resumeGame,
+    streak,
+    streakBroken,
   } = useGameBoard(props);
 
   const flying = reduceMotion ? null : flight;
@@ -191,6 +193,18 @@ const GameBoard = (props: GameBoardProps) => {
                 ]}
               />
             ))}
+          </View>
+          <View style={styles.streakRow}>
+            {streak > 0 && (
+              <AppText
+                style={[styles.streakText, streakBroken && styles.streakBroken]}
+                accessibilityLabel={t(streakBroken ? "game.streakLostA11y" : "game.streakA11y", {
+                  count: streak,
+                })}
+              >
+                {`${streakBroken ? "💔" : "🔥"} ${streak}`}
+              </AppText>
+            )}
           </View>
         </View>
       </View>
@@ -424,6 +438,19 @@ const createStyles = (colors: TColors) =>
       height: 9,
       borderRadius: 5,
     },
+    streakRow: {
+      height: verticalScale(18),
+      justifyContent: "center",
+    },
+    streakText: {
+      ...textVar.smallBold,
+      color: colors.text,
+      fontVariant: ["tabular-nums"],
+    },
+    streakBroken: {
+      opacity: 0.45,
+    },
+
     factorPill: {
       backgroundColor: colors.accentLight,
       flexDirection: "row",

@@ -107,6 +107,12 @@ const useGameBoard = ({
     useTimer(initialTimer);
   const { levelString, clueCount, scoreMultiply } = useLevel(level);
 
+  const levelStreak = useGameScoresStore(
+    (state) => state.scoresByLevels.find((stat) => stat.level === level)?.streak ?? 0,
+  );
+  const streak = dailyDate ? 0 : levelStreak;
+  const streakBroken = errors > 3;
+
   const [remainingClues, setRemainingClues] = useState(initialClues ?? clueCount);
   const [noCluesModal, setNoCluesModal] = useState(false);
 
@@ -502,6 +508,8 @@ const useGameBoard = ({
     paused,
     pauseGame,
     resumeGame,
+    streak,
+    streakBroken,
   };
 };
 

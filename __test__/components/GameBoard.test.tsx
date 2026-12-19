@@ -46,6 +46,8 @@ const hookResult = (overrides: Record<string, unknown> = {}) =>
     paused: false,
     pauseGame: jest.fn(),
     resumeGame: jest.fn(),
+    streak: 0,
+    streakBroken: false,
     ...overrides,
   }) as unknown as ReturnType<typeof useGameBoard>;
 
@@ -115,5 +117,30 @@ describe("GameBoard — pause", () => {
     await fireEvent.press(getByText("Resume"));
 
     expect(resumeGame).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("GameBoard — streak", () => {
+  it("shows the streak with its accessibility label", async () => {
+    jest.mocked(useGameBoard).mockReturnValue(hookResult({ streak: 5 }));
+    const { getByText, getByLabelText } = await renderBoard();
+
+    expect(getByText("🔥 5")).toBeTruthy();
+    expect(getByLabelText("Win streak: 5 games")).toBeTruthy();
+  });
+
+  it("hides it when there is no streak", async () => {
+    jest.mocked(useGameBoard).mockReturnValue(hookResult({ streak: 0 }));
+    const { queryByText } = await renderBoard();
+
+    expect(queryByText(/🔥/)).toBeNull();
+  });
+
+  it("shows a broken streak after too many errors", async () => {
+    jest.mocked(useGameBoard).mockReturnValue(hookResult({ streak: 5, streakBroken: true }));
+    const { getByText, getByLabelText } = await renderBoard();
+
+    expect(getByText("💔 5")).toBeTruthy();
+    expect(getByLabelText("Streak lost. It was 5")).toBeTruthy();
   });
 });

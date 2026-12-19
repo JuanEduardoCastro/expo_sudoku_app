@@ -10,6 +10,7 @@ jest.mock("@/assets/svgs", () => ({
   SoundEnabledIcon: () => null,
   VibDisabledIcon: () => null,
   VibEnabledIcon: () => null,
+  TrashBinIcon: () => null,
 }));
 
 jest.mock("@/hooks/useHaptic", () => ({
