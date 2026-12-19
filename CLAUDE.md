@@ -293,6 +293,7 @@ expo_sudoku_app/
 - Vibration on/off
 - Sound on/off
 - Anonymous usage data on/off (analytics consent, `settings.analyticsOn` / `analyticsOff`)
+- Reset statistics (confirmation modal; see SettingsBlock). The screen's `ScrollView` scrolls only when needed (`alwaysBounceVertical={false}`)
 
 ### Analytics (Phase 2, 2026-12)
 
@@ -423,7 +424,7 @@ Player statistics and historical scores.
 
   // Actions
   setGameScore(), setGlobalScores(), setScoresByLevels(),
-  resetGameScores(),       // wipes DB via clearAllData()
+  resetGameScores(),       // clearAllData(), resets gameScore, then get().loadFromDatabase() (zeroed rows, avgTime included — no hard-coded defaults)
   loadFromDatabase()       // reads SQLite → populates store (avgTime from getAverageTimeByLevel(), 0 for levels without games)
 }
 ```
@@ -777,7 +778,9 @@ Row of 9 number buttons, each a `PadButton` subcomponent (hooks can't live insid
 
 #### SettingsBlock (`components/settings/SettingsBlock.tsx`)
 
-Container for all settings toggles: color mode, language, vibration, sound, analytics. Uses SVG icons (analytics uses an emoji). The analytics card reads `getStoredConsent()` on mount and saves with `saveAnalyticsConsent()`.
+Container for all settings toggles: color mode, language, vibration, sound, analytics, plus the **Reset statistics** card. Uses SVG icons from `assets/svgs`. The analytics card reads `getStoredConsent()` on mount and saves with `saveAnalyticsConsent()`.
+
+- **Reset statistics** (🗑 `TrashBinIcon`): `resetStep` state (`"confirm" | "done" | null`) drives **one** `ConfirmationModal` slot (warning + Cancel/Reset → ✅ done + Got it) — iOS can't present a Modal while another is dismissing. `handleConfirmReset`: `resetGameScores()` → `setHasSavedGame(false)` + `setSavedGameLevel(null)` → `loadDaily()` (otherwise Home keeps "Continue" and the old streak until restart); errors → `Sentry.captureException`. Wipes everything `clearAllData()` wipes (history, level/global stats, daily rows, saved game → Hard/Expert re-lock); settings (theme, language, consent, onboarding flag) stay. With `totalGames === 0` the onboarding modal can show again (accepted: fresh start)
 
 #### SettingsCard (`components/settings/SettingsCard.tsx`)
 
@@ -939,9 +942,9 @@ npm run reset-project  # Reset to starter template
 | `assets/images/icon/`   | adaptive-iconv2.png                                                          |
 | `assets/screenshots/`   | 12 screenshots for README and App Store listing                              |
 | `assets/sounds/`        | select-3124.wav (UI interaction sound)                                       |
-| `assets/svgs/`          | colorMode.svg, soundDisabled/Enabled.svg, vibDisabled/Enabled.svg + index.ts |
+| `assets/svgs/`          | analytics.svg, colorMode.svg, language.svg, soundDisabled/Enabled.svg, trashBin.svg, vibDisabled/Enabled.svg + index.ts |
 
-SVG exports from `assets/svgs/index.ts`: `ColorModeIcon`, `SoundDisabledIcon`, `SoundEnabledIcon`, `VibDisabledIcon`, `VibEnabledIcon`
+SVG exports from `assets/svgs/index.ts`: `AnalyticsIcon`, `ColorModeIcon`, `LanguageIcon`, `SoundDisabledIcon`, `SoundEnabledIcon`, `TrashBinIcon`, `VibDisabledIcon`, `VibEnabledIcon`. Jest has no SVG transform → tests rendering a component with icons mock `@/assets/svgs` (every export → `() => null`; add new icons there too)
 
 ---
 
@@ -1014,7 +1017,7 @@ Three workflows in `.eas/workflows/`, run on Expo's infrastructure (not GitHub A
 - `useGameBoard.test.ts` builds a valid solved board by formula (`((r*3 + ⌊r/3⌋ + c) % 9) + 1`) and chooses the empty cells per test; mocks `dbServices`, `expo-haptics`, `expo-router`; fake timers; one handler call per `act` (handlers read `selectedCell` from the last render); texts asserted via `i18n.t(...)`. Run it after any change to the game loop. Daily mode: pass `{ dailyDate }` in the helper's `extraProps`; `dailyService` is mocked and `useDailyStore.setState({ loadDaily: jest.fn()... })` stubs the store action. Pause/auto-pause: `jest.spyOn(AppState, "addEventListener")` collects the handlers; call the **last** one (the effect re-subscribes when its deps change) with `"background"` / `"inactive"`; `mockRestore()` at the end
 - Daily: `random.test` / `gameLogic.test` pin **golden values** of the seeded generator (an intended algorithm change must update them **and** bump `DAILY_GENERATOR_VERSION`); `daily.test` uses fixed date keys (no fake clock needed); `dailyStore.test` mocks `dailyService`; `DailyCard.test` mocks the store object and `useFocusEffect` (no DB)
 - Analytics: `mixpanel-react-native` is mapped to `__mocks__/mixpanel_react_native.js` (`Mixpanel` constructor returning `jest.fn`s; `hasOptedOutTracking` → `true`). `analytics.test` reloads the module per test (`jest.resetModules()` + `require`) because `utils/analytics.ts` keeps the instance in module state. **Any test that imports code using `track` must `jest.mock("@/utils/analytics")`** — otherwise the real module pulls in `@sentry/react-native` (ESM) and Jest fails with "Must use import to load ES Module". `useGameBoard.test` asserts the `track` calls
-- `GameBoard.test` mocks `useGameBoard` and `expo-router` (clue button label in English/Spanish); `gameScoresStore.test` mocks `dbServices` and checks `loadFromDatabase` merges `avgTime`. The SQL of `getAverageTimeByLevel` isn't unit-tested (DB mocked) — check it in the app
+- `GameBoard.test` mocks `useGameBoard` and `expo-router` (clue button label in English/Spanish); `gameScoresStore.test` mocks `dbServices` and checks `loadFromDatabase` merges `avgTime` and that `resetGameScores` clears before reloading (`invocationCallOrder`). `SettingsBlock.test` mocks `@/assets/svgs`, `useHaptic`, `useLoadSound`, `@/utils/analytics`, `@/i18n/language`, `dbServices`, `@sentry/react-native`, stubs the store actions with `setState` and covers Cancel / Reset (stores refreshed, done message). The SQL of `getAverageTimeByLevel` isn't unit-tested (DB mocked) — check it in the app
 - ESLint: `no-require-imports` is off for `__test__` / `__mocks__` (the `resetModules` + `require` pattern). Run `npx jest --clearCache` if Jest behaves oddly after a config change
 - Runs in CI via `ci-fast.yaml` together with lint and typecheck
 
@@ -1052,7 +1055,7 @@ Migrations auto-run at app startup via `initializeDB()` (no `drizzle-kit migrate
 ### Known Items
 
 1. **SCHEMES constant:** Only Teal is implemented; Violet and Sky are commented out in `constants/colors.ts`
-2. **Database backup / reset stats:** `utils/databaseBackup.ts` and `resetGameScores()` are fully implemented but have no UI entry point in Settings yet
+2. **Database backup:** `utils/databaseBackup.ts` (stats-only JSON export + share sheet) has no UI on purpose (2026-12-19): an export without import isn't useful to players. A real backup = Export + Import (all tables incl. daily, file picker) — only if players ask, or with cloud sync. Reset statistics has a UI in Settings
 
 ### Code Conventions
 
