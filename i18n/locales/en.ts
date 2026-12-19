@@ -96,6 +96,10 @@ const en = {
     streakTitle: "Oh no!",
     streakContent: "You lost your streak!",
     streakContent2: "Keep going - the game is not over!",
+    pauseA11y: "Pause game. Time {{time}}",
+    pausedTitle: "Paused",
+    pausedContent: "The timer is stopped and the board is hidden. Take your time!",
+    resume: "Resume",
   },
   finished: {
     score: "Score",

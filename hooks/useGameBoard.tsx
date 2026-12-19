@@ -114,6 +114,7 @@ const useGameBoard = ({
   const [finalScore, setFinalScore] = useState(0);
 
   const [streakBrokeModal, setStreakBrokeModal] = useState(false);
+  const [paused, setPaused] = useState(false);
 
   const [board, setBoard] = useState<Board>(generatedBoard);
 
@@ -168,6 +169,17 @@ const useGameBoard = ({
 
   const clearFlight = useCallback(() => setFlight(null), []);
 
+  const pauseGame = useCallback(() => {
+    if (checkGame(board)) return;
+    setTimerRunning(false);
+    setPaused(true);
+  }, [board, setTimerRunning]);
+
+  const resumeGame = () => {
+    setPaused(false);
+    setTimerRunning(true);
+  };
+
   useEffect(() => {
     return () => {
       if (cluetimeoutRef.current) clearTimeout(cluetimeoutRef.current);
@@ -179,10 +191,13 @@ const useGameBoard = ({
       if (nextState === "background") {
         saveCurrentGame();
       }
+      if (nextState !== "active" && timerRunning) {
+        pauseGame();
+      }
     });
 
     return () => sub.remove();
-  }, [saveCurrentGame]);
+  }, [saveCurrentGame, pauseGame, timerRunning]);
 
   useEffect(() => {
     const sub = BackHandler.addEventListener("hardwareBackPress", () => true);
@@ -484,6 +499,9 @@ const useGameBoard = ({
     padShake,
     flight,
     clearFlight,
+    paused,
+    pauseGame,
+    resumeGame,
   };
 };
 

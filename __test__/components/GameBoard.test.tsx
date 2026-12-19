@@ -43,6 +43,9 @@ const hookResult = (overrides: Record<string, unknown> = {}) =>
     padShake: null,
     clearFlight: jest.fn(),
     flight: null,
+    paused: false,
+    pauseGame: jest.fn(),
+    resumeGame: jest.fn(),
     ...overrides,
   }) as unknown as ReturnType<typeof useGameBoard>;
 
@@ -89,5 +92,28 @@ describe("GameBoard — clue button", () => {
     await fireEvent.press(getByLabelText("Clues remaining: 3"));
 
     expect(handleClueCount).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("GameBoard — pause", () => {
+  it("pauses when the timer is pressed", async () => {
+    const pauseGame = jest.fn();
+    jest.mocked(useGameBoard).mockReturnValue(hookResult({ pauseGame }));
+    const { getByLabelText } = await renderBoard();
+
+    await fireEvent.press(getByLabelText("Pause game. Time 00:00"));
+
+    expect(pauseGame).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows the Paused modal and resumes from it", async () => {
+    const resumeGame = jest.fn();
+    jest.mocked(useGameBoard).mockReturnValue(hookResult({ paused: true, resumeGame }));
+    const { getByText } = await renderBoard();
+
+    expect(getByText("Paused")).toBeTruthy();
+    await fireEvent.press(getByText("Resume"));
+
+    expect(resumeGame).toHaveBeenCalledTimes(1);
   });
 });

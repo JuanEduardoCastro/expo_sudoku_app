@@ -12,6 +12,7 @@ import { useBoardStore, useDailyStore, useGameScoresStore } from "@/store/store_
 import { track } from "@/utils/analytics";
 import { act, renderHook } from "@testing-library/react-native";
 import { useAudioPlayer } from "expo-audio";
+import { AppState, AppStateStatus, NativeEventSubscription } from "react-native";
 
 jest.mock("@/utils/analytics", () => ({ track: jest.fn() }));
 
@@ -350,5 +351,73 @@ describe("useGameBoard — daily mode", () => {
       "game_abandoned",
       expect.objectContaining({ mode: "daily", level: 1 }),
     );
+  });
+});
+
+describe("useGameBoard — pause", () => {
+  it("stops the timer while paused and starts it again on resume", async () => {
+    const { result } = await renderGameBoard();
+    await selectCell(result, 0, 0); // first tap starts the timer
+
+    await act(async () => {
+      jest.advanceTimersByTime(3000);
+    });
+    expect(result.current.timer).toBe(3);
+
+    await act(async () => {
+      result.current.pauseGame();
+    });
+    expect(result.current.paused).toBe(true);
+
+    await act(async () => {
+      jest.advanceTimersByTime(5000);
+    });
+    expect(result.current.timer).toBe(3); // no time while paused
+
+    await act(async () => {
+      result.current.resumeGame();
+    });
+    expect(result.current.paused).toBe(false);
+
+    await act(async () => {
+      jest.advanceTimersByTime(2000);
+    });
+    expect(result.current.timer).toBe(5);
+  });
+
+  it("pauses and saves by itself when the app goes to the background", async () => {
+    const handlers: ((state: AppStateStatus) => void)[] = [];
+    const spy = jest.spyOn(AppState, "addEventListener").mockImplementation((_type, handler) => {
+      handlers.push(handler);
+      return { remove: jest.fn() } as unknown as NativeEventSubscription;
+    });
+
+    const { result } = await renderGameBoard();
+    await selectCell(result, 0, 0);
+
+    await act(async () => {
+      handlers[handlers.length - 1]("background"); // the latest subscription
+    });
+
+    expect(result.current.paused).toBe(true);
+    expect(savedGamesService.save).toHaveBeenCalled();
+    spy.mockRestore();
+  });
+
+  it("does not auto-pause before the first move", async () => {
+    const handlers: ((state: AppStateStatus) => void)[] = [];
+    const spy = jest.spyOn(AppState, "addEventListener").mockImplementation((_type, handler) => {
+      handlers.push(handler);
+      return { remove: jest.fn() } as unknown as NativeEventSubscription;
+    });
+
+    const { result } = await renderGameBoard();
+
+    await act(async () => {
+      handlers[handlers.length - 1]("inactive");
+    });
+
+    expect(result.current.paused).toBe(false);
+    spy.mockRestore();
   });
 });

@@ -90,6 +90,9 @@ const GameBoard = (props: GameBoardProps) => {
     padShake,
     clearFlight,
     flight,
+    paused,
+    pauseGame,
+    resumeGame,
   } = useGameBoard(props);
 
   const flying = reduceMotion ? null : flight;
@@ -152,7 +155,15 @@ const GameBoard = (props: GameBoardProps) => {
             {dailyDate ? `📅 ${t("daily.pill", { date: formatDateKey(dailyDate) })}` : levelString}
           </AppText>
         </View>
-        <AppText style={styles.timeLabel}>{formatTimer(timer!)}</AppText>
+        {/* <AppText style={styles.timeLabel}>{formatTimer(timer!)}</AppText> */}
+        <Pressable
+          accessibilityLabel={t("game.pauseA11y", { time: formatTimer(timer!) })}
+          accessibilityRole="button"
+          onPress={pauseGame}
+          hitSlop={8}
+        >
+          <AppText style={styles.timeLabel}>⏸ {formatTimer(timer!)}</AppText>
+        </Pressable>
       </View>
 
       <View style={{ height: verticalScale(14) }} />
@@ -205,7 +216,7 @@ const GameBoard = (props: GameBoardProps) => {
                 selected={selectedCell?.row === cell.row && selectedCell?.col === cell.col}
                 editable={cell.editable}
                 isError={errorCell?.row === cell.row && errorCell?.col === cell.col}
-                hideValue={flying?.row === rowIndex && flying?.col === colIndex}
+                hideValue={paused || (flying?.row === rowIndex && flying?.col === colIndex)}
                 spinKey={spin?.cells.has(`${rowIndex},${colIndex}`) ? spin.key : undefined}
               />
             ))}
@@ -304,6 +315,16 @@ const GameBoard = (props: GameBoardProps) => {
           content2={t("game.streakContent2")}
           acceptOnPress={() => setStreakBrokeModal(false)}
           acceptText={t("common.continue")}
+        />
+      }
+      {
+        <ConfirmationModal
+          visible={paused}
+          icon={"⏸"}
+          title={t("game.pausedTitle")}
+          content={t("game.pausedContent")}
+          acceptOnPress={resumeGame}
+          acceptText={t("game.resume")}
         />
       }
     </View>

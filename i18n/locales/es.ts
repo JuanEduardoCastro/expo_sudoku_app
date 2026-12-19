@@ -100,6 +100,10 @@ const es: typeof en = {
     streakTitle: "¡Oh, no!",
     streakContent: "¡Perdiste tu racha!",
     streakContent2: "¡Sigue jugando, la partida no ha terminado!",
+    pauseA11y: "Pausar la partida. Tiempo {{time}}",
+    pausedTitle: "En pausa",
+    pausedContent: "El tiempo está detenido y el tablero oculto. ¡Tómate tu tiempo!",
+    resume: "Reanudar",
   },
   finished: {
     score: "Puntos",
