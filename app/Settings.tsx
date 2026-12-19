@@ -34,7 +34,7 @@ const Settings = () => {
         <View style={{ height: verticalScale(22) }} />
 
         <ScrollView
-          scrollEnabled={false}
+          alwaysBounceVertical={false}
           style={{ flex: 1, width: "100%" }}
           showsVerticalScrollIndicator={false}
         >

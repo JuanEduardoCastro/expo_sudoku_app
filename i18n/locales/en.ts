@@ -10,12 +10,21 @@ const en = {
     language: "Language: English",
     analyticsOn: "Sharing anonymous usage data",
     analyticsOff: "Not sharing usage data",
+    resetStats: "Reset statistics",
+    resetTitle: "Reset all statistics?",
+    resetContent:
+      "This deletes your game history, level stats and records, daily challenge streaks and your saved game. Hard and Expert will be locked again.",
+    resetContent2: "Your settings stay as they are. This can't be undone.",
+    resetConfirm: "Reset",
+    resetDoneTitle: "Statistics reset",
+    resetDoneContent: "Everything is back to zero. Good luck on your fresh start!",
   },
   common: {
     loading: "Loading...",
     goBack: "Go back",
     gotIt: "Got it!",
     continue: "Continue",
+    cancel: "Cancel",
   },
   errorBoundary: {
     title: "Something went wrong.",

@@ -12,12 +12,21 @@ const es: typeof en = {
     language: "Idioma: Español",
     analyticsOn: "Compartiendo datos de uso anónimos",
     analyticsOff: "Sin compartir datos de uso",
+    resetStats: "Reiniciar estadísticas",
+    resetTitle: "¿Reiniciar todas las estadísticas?",
+    resetContent:
+      "Se borrarán tu historial de partidas, las estadísticas y récords por nivel, las rachas del reto diario y tu partida guardada. Los niveles Difícil y Experto se volverán a bloquear.",
+    resetContent2: "Tus ajustes no cambian. Esto no se puede deshacer.",
+    resetConfirm: "Reiniciar",
+    resetDoneTitle: "Estadísticas reiniciadas",
+    resetDoneContent: "Todo vuelve a cero. ¡Suerte en tu nuevo comienzo!",
   },
   common: {
     loading: "Cargando...",
     goBack: "Volver",
     gotIt: "¡Entendido!",
     continue: "Continuar",
+    cancel: "Cancelar",
   },
   errorBoundary: {
     title: "Algo salió mal.",
