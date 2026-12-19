@@ -12,6 +12,7 @@ import { useBoardStore, useDailyStore, useGameScoresStore } from "@/store/store_
 import { track } from "@/utils/analytics";
 import { act, renderHook } from "@testing-library/react-native";
 import { useAudioPlayer } from "expo-audio";
+import { AppState } from "react-native";
 
 jest.mock("@/utils/analytics", () => ({ track: jest.fn() }));
 
@@ -350,5 +351,98 @@ describe("useGameBoard — daily mode", () => {
       "game_abandoned",
       expect.objectContaining({ mode: "daily", level: 1 }),
     );
+  });
+});
+
+const latestAppStateHandler = (spy: jest.SpyInstance) =>
+  spy.mock.calls.filter(([type]) => type === "change").at(-1)![1];
+
+describe("useGameBoard — pause", () => {
+  it("stops the timer while paused and starts it again on resume", async () => {
+    const { result } = await renderGameBoard();
+    await selectCell(result, 0, 0); // first tap starts the timer
+
+    await act(async () => {
+      jest.advanceTimersByTime(3000);
+    });
+    expect(result.current.timer).toBe(3);
+
+    await act(async () => {
+      result.current.pauseGame();
+    });
+    expect(result.current.paused).toBe(true);
+
+    await act(async () => {
+      jest.advanceTimersByTime(5000);
+    });
+    expect(result.current.timer).toBe(3); // no time while paused
+
+    await act(async () => {
+      result.current.resumeGame();
+    });
+    expect(result.current.paused).toBe(false);
+
+    await act(async () => {
+      jest.advanceTimersByTime(2000);
+    });
+    expect(result.current.timer).toBe(5);
+  });
+
+  it("pauses and saves by itself when the app goes to the background", async () => {
+    const spy = jest.spyOn(AppState, "addEventListener");
+
+    const { result } = await renderGameBoard();
+    await selectCell(result, 0, 0);
+
+    await act(async () => {
+      latestAppStateHandler(spy)("background");
+    });
+
+    expect(result.current.paused).toBe(true);
+    expect(savedGamesService.save).toHaveBeenCalled();
+  });
+
+  it("does not auto-pause before the first move", async () => {
+    const spy = jest.spyOn(AppState, "addEventListener");
+
+    const { result } = await renderGameBoard();
+
+    await act(async () => {
+      latestAppStateHandler(spy)("inactive");
+    });
+
+    expect(result.current.paused).toBe(false);
+  });
+});
+
+describe("useGameBoard — streak on the board", () => {
+  const levelStats = (streak: number) => [
+    { level: 1, name: "Easy", maxPoints: 0, totalGames: 5, bestTime: 0, avgTime: 0, streak },
+  ];
+
+  it("shows the level's current streak", async () => {
+    useGameScoresStore.setState({ scoresByLevels: levelStats(5) });
+    const { result } = await renderGameBoard();
+
+    expect(result.current.streak).toBe(5);
+    expect(result.current.streakBroken).toBe(false);
+  });
+
+  it("marks the streak as broken after the 4th error", async () => {
+    useGameScoresStore.setState({ scoresByLevels: levelStats(5) });
+    const { result } = await renderGameBoard();
+
+    await act(async () => {
+      useBoardStore.setState({ errors: 4 });
+    });
+
+    expect(result.current.streakBroken).toBe(true);
+  });
+
+  it("shows no streak in daily mode", async () => {
+    useGameScoresStore.setState({ scoresByLevels: levelStats(5) });
+    const { result } = await renderGameBoard(DEFAULT_EMPTY, { dailyDate: "2026-12-19" });
+
+    expect(result.current.streak).toBe(0);
   });
 });

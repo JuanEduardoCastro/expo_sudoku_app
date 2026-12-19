@@ -90,6 +90,11 @@ const GameBoard = (props: GameBoardProps) => {
     padShake,
     clearFlight,
     flight,
+    paused,
+    pauseGame,
+    resumeGame,
+    streak,
+    streakBroken,
   } = useGameBoard(props);
 
   const flying = reduceMotion ? null : flight;
@@ -152,7 +157,15 @@ const GameBoard = (props: GameBoardProps) => {
             {dailyDate ? `📅 ${t("daily.pill", { date: formatDateKey(dailyDate) })}` : levelString}
           </AppText>
         </View>
-        <AppText style={styles.timeLabel}>{formatTimer(timer!)}</AppText>
+        {/* <AppText style={styles.timeLabel}>{formatTimer(timer!)}</AppText> */}
+        <Pressable
+          accessibilityLabel={t("game.pauseA11y", { time: formatTimer(timer!) })}
+          accessibilityRole="button"
+          onPress={pauseGame}
+          hitSlop={8}
+        >
+          <AppText style={styles.timeLabel}>⏸ {formatTimer(timer!)}</AppText>
+        </Pressable>
       </View>
 
       <View style={{ height: verticalScale(14) }} />
@@ -181,6 +194,18 @@ const GameBoard = (props: GameBoardProps) => {
               />
             ))}
           </View>
+          <View style={styles.streakRow}>
+            {streak > 0 && (
+              <AppText
+                style={[styles.streakText, streakBroken && styles.streakBroken]}
+                accessibilityLabel={t(streakBroken ? "game.streakLostA11y" : "game.streakA11y", {
+                  count: streak,
+                })}
+              >
+                {`${streakBroken ? "💔" : "🔥"} ${streak}`}
+              </AppText>
+            )}
+          </View>
         </View>
       </View>
 
@@ -205,7 +230,7 @@ const GameBoard = (props: GameBoardProps) => {
                 selected={selectedCell?.row === cell.row && selectedCell?.col === cell.col}
                 editable={cell.editable}
                 isError={errorCell?.row === cell.row && errorCell?.col === cell.col}
-                hideValue={flying?.row === rowIndex && flying?.col === colIndex}
+                hideValue={paused || (flying?.row === rowIndex && flying?.col === colIndex)}
                 spinKey={spin?.cells.has(`${rowIndex},${colIndex}`) ? spin.key : undefined}
               />
             ))}
@@ -306,6 +331,16 @@ const GameBoard = (props: GameBoardProps) => {
           acceptText={t("common.continue")}
         />
       }
+      {
+        <ConfirmationModal
+          visible={paused}
+          icon={"⏸"}
+          title={t("game.pausedTitle")}
+          content={t("game.pausedContent")}
+          acceptOnPress={resumeGame}
+          acceptText={t("game.resume")}
+        />
+      }
     </View>
   );
 };
@@ -403,6 +438,19 @@ const createStyles = (colors: TColors) =>
       height: 9,
       borderRadius: 5,
     },
+    streakRow: {
+      height: verticalScale(18),
+      justifyContent: "center",
+    },
+    streakText: {
+      ...textVar.smallBold,
+      color: colors.text,
+      fontVariant: ["tabular-nums"],
+    },
+    streakBroken: {
+      opacity: 0.45,
+    },
+
     factorPill: {
       backgroundColor: colors.accentLight,
       flexDirection: "row",

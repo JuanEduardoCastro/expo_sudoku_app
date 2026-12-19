@@ -1,4 +1,4 @@
-import { gameScoresService, levelStatsService } from "@/store/dbServices";
+import { clearAllData, gameScoresService, levelStatsService } from "@/store/dbServices";
 import { useGameScoresStore } from "@/store/store_zustand";
 
 jest.mock("@/store/dbServices", () => ({
@@ -31,5 +31,23 @@ describe("useGameScoresStore.loadFromDatabase", () => {
     const [easy, medium] = useGameScoresStore.getState().scoresByLevels;
     expect(easy.avgTime).toBe(120);
     expect(medium.avgTime).toBe(0);
+  });
+});
+
+describe("useGameScoresStore.resetGameScores", () => {
+  it("clears the DB first, then reloads zeroed stats (avgTime included)", async () => {
+    jest.mocked(levelStatsService.getAll).mockResolvedValue([levelRow(1, 0)]);
+    jest.mocked(gameScoresService.getAverageTimeByLevel).mockResolvedValue({});
+
+    await useGameScoresStore.getState().resetGameScores();
+
+    expect(clearAllData).toHaveBeenCalledTimes(1);
+    const clearOrder = jest.mocked(clearAllData).mock.invocationCallOrder[0];
+    const reloadOrder = jest.mocked(levelStatsService.getAll).mock.invocationCallOrder.at(-1)!;
+    expect(clearOrder).toBeLessThan(reloadOrder);
+
+    const [easy] = useGameScoresStore.getState().scoresByLevels;
+    expect(easy.totalGames).toBe(0);
+    expect(easy.avgTime).toBe(0);
   });
 });

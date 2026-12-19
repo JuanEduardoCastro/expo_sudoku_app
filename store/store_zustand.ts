@@ -14,148 +14,109 @@ import {
   UseNotificationMessageStateTypes,
 } from "./types";
 
-export const useGameScoresStore = create<UseGameScoresTypes>((set: any) => ({
-  gameScore: {
-    errorCount: 0,
-    points: 0,
-    level: 0,
-    time: 0,
-  },
-  globalScores: {
-    maxPoints: 0,
-    totalGames: 0,
-    perfectGames: 0,
-    goodGames: 0,
-    completedGames: 0,
-    totalTimePlay: 0,
-  },
-  scoresByLevels: [
-    {
-      level: 1,
-      name: "Easy",
+export const useGameScoresStore = create<UseGameScoresTypes>(
+  (set: any, get: () => UseGameScoresTypes) => ({
+    gameScore: {
+      errorCount: 0,
+      points: 0,
+      level: 0,
+      time: 0,
+    },
+    globalScores: {
       maxPoints: 0,
       totalGames: 0,
-      bestTime: 0,
-      avgTime: 0,
-      streak: 0,
+      perfectGames: 0,
+      goodGames: 0,
+      completedGames: 0,
+      totalTimePlay: 0,
     },
-    {
-      level: 2,
-      name: "Medium",
-      maxPoints: 0,
-      totalGames: 0,
-      bestTime: 0,
-      avgTime: 0,
-      streak: 0,
-    },
-    {
-      level: 3,
-      name: "Hard",
-      maxPoints: 0,
-      totalGames: 0,
-      bestTime: 0,
-      avgTime: 0,
-      streak: 0,
-    },
-    {
-      level: 4,
-      name: "Expert",
-      maxPoints: 0,
-      totalGames: 0,
-      bestTime: 0,
-      avgTime: 0,
-      streak: 0,
-    },
-  ],
-  setGameScore: (gameScore) => set({ gameScore }),
-  setGlobalScores: (globalScores) => set({ globalScores }),
-  setScoresByLevels: (scoresByLevels) => set({ scoresByLevels }),
-  resetGameScores: async () => {
-    await clearAllData();
-    set({
-      gameScore: {
-        errorCount: 0,
-        points: 0,
-        level: 0,
-        time: 0,
-      },
-      globalScores: {
+    scoresByLevels: [
+      {
+        level: 1,
+        name: "Easy",
         maxPoints: 0,
         totalGames: 0,
-        perfectGames: 0,
-        goodGames: 0,
-        completedGames: 0,
-        totalTimePlay: 0,
+        bestTime: 0,
+        avgTime: 0,
+        streak: 0,
       },
-      scoresByLevels: [
-        {
-          level: 1,
-          name: "Easy",
-          maxPoints: 0,
-          totalGames: 0,
-          bestTime: 0,
-          streak: 0,
-        },
-        {
-          level: 2,
-          name: "Medium",
-          maxPoints: 0,
-          totalGames: 0,
-          bestTime: 0,
-          streak: 0,
-        },
-        {
-          level: 3,
-          name: "Hard",
-          maxPoints: 0,
-          totalGames: 0,
-          bestTime: 0,
-          streak: 0,
-        },
-        {
-          level: 4,
-          name: "Expert",
-          maxPoints: 0,
-          totalGames: 0,
-          bestTime: 0,
-          streak: 0,
-        },
-      ],
-    });
-  },
-  loadFromDatabase: async () => {
-    const globalStats = await globalStatsService.get();
-    const levelStats = await levelStatsService.getAll();
-    const avgTimes = await gameScoresService.getAverageTimeByLevel();
-
-    if (globalStats) {
+      {
+        level: 2,
+        name: "Medium",
+        maxPoints: 0,
+        totalGames: 0,
+        bestTime: 0,
+        avgTime: 0,
+        streak: 0,
+      },
+      {
+        level: 3,
+        name: "Hard",
+        maxPoints: 0,
+        totalGames: 0,
+        bestTime: 0,
+        avgTime: 0,
+        streak: 0,
+      },
+      {
+        level: 4,
+        name: "Expert",
+        maxPoints: 0,
+        totalGames: 0,
+        bestTime: 0,
+        avgTime: 0,
+        streak: 0,
+      },
+    ],
+    setGameScore: (gameScore) => set({ gameScore }),
+    setGlobalScores: (globalScores) => set({ globalScores }),
+    setScoresByLevels: (scoresByLevels) => set({ scoresByLevels }),
+    resetGameScores: async () => {
+      await clearAllData();
       set({
-        globalScores: {
-          maxPoints: globalStats.maxPoints,
-          totalGames: globalStats.totalGames,
-          perfectGames: globalStats.perfectGames,
-          goodGames: globalStats.goodGames,
-          completedGames: globalStats.completedGames,
-          totalTimePlay: globalStats.totalTimePlay,
+        gameScore: {
+          errorCount: 0,
+          points: 0,
+          level: 0,
+          time: 0,
         },
       });
-    }
+      await get().loadFromDatabase();
+    },
+    loadFromDatabase: async () => {
+      const globalStats = await globalStatsService.get();
+      const levelStats = await levelStatsService.getAll();
+      const avgTimes = await gameScoresService.getAverageTimeByLevel();
 
-    if (levelStats.length > 0) {
-      set({
-        scoresByLevels: levelStats.map((stat) => ({
-          level: stat.level,
-          name: stat.name,
-          maxPoints: stat.maxPoints,
-          totalGames: stat.totalGames,
-          bestTime: stat.bestTime,
-          avgTime: avgTimes[stat.level] ?? 0,
-          streak: stat.currentStreak,
-        })),
-      });
-    }
-  },
-}));
+      if (globalStats) {
+        set({
+          globalScores: {
+            maxPoints: globalStats.maxPoints,
+            totalGames: globalStats.totalGames,
+            perfectGames: globalStats.perfectGames,
+            goodGames: globalStats.goodGames,
+            completedGames: globalStats.completedGames,
+            totalTimePlay: globalStats.totalTimePlay,
+          },
+        });
+      }
+
+      if (levelStats.length > 0) {
+        set({
+          scoresByLevels: levelStats.map((stat) => ({
+            level: stat.level,
+            name: stat.name,
+            maxPoints: stat.maxPoints,
+            totalGames: stat.totalGames,
+            bestTime: stat.bestTime,
+            avgTime: avgTimes[stat.level] ?? 0,
+            streak: stat.currentStreak,
+          })),
+        });
+      }
+    },
+  }),
+);
 
 export const useNotificationMessageStore = create<UseNotificationMessageStateTypes>((set) => ({
   notification: {

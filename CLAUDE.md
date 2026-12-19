@@ -8,7 +8,7 @@ A feature-rich Sudoku mobile application built with React Native and Expo SDK 58
 **Platform:** iOS (minimum 16.4), Android, Web
 **Bundle ID (iOS):** com.juancastro.sudokuapp
 **Package (Android):** com.juancastro.sudokuapp
-**Documentation Updated:** 2026-12-18
+**Documentation Updated:** 2026-12-19
 
 ---
 
@@ -254,6 +254,7 @@ expo_sudoku_app/
 - **Scoring:** Base points × factor, bonus for completing rows/cols/grids
 - **Error Tracking:** Streak breaks if errors exceed 3; wrong number deselects the current cell
 - **Timer:** Tracks duration; every 30s increases the time penalty multiplier
+- **Pause:** tapping the timer ("⏸ MM:SS") stops it and opens a "Paused" modal with **Resume**; the board's numbers are hidden while paused (no free thinking time). Auto-pauses when the app leaves the foreground (`background` / `inactive`) — only while the timer is running (not before the first move, not after the game is complete)
 - **Resume Game:** Save in-progress game and continue later via `savedGamesService`
 - **Cell Selection:** Any cell (filled or empty) can be selected; filled cells cannot be changed; selecting a filled cell highlights all other cells on the board with the same number; empty cells highlight row/col/3×3 grid on levels 1–2 only; pressing a number pad button while a non-editable cell is selected deselects the cell, highlights all cells with that number, and shows "Select an empty cell first"
 - **Accessibility:** `accessibilityLabel`, `accessibilityHint`, `accessibilityRole` on all interactive elements
@@ -292,6 +293,7 @@ expo_sudoku_app/
 - Vibration on/off
 - Sound on/off
 - Anonymous usage data on/off (analytics consent, `settings.analyticsOn` / `analyticsOff`)
+- Reset statistics (confirmation modal; see SettingsBlock). The screen's `ScrollView` scrolls only when needed (`alwaysBounceVertical={false}`)
 
 ### Analytics (Phase 2, 2026-12)
 
@@ -422,7 +424,7 @@ Player statistics and historical scores.
 
   // Actions
   setGameScore(), setGlobalScores(), setScoresByLevels(),
-  resetGameScores(),       // wipes DB via clearAllData()
+  resetGameScores(),       // clearAllData(), resets gameScore, then get().loadFromDatabase() (zeroed rows, avgTime included — no hard-coded defaults)
   loadFromDatabase()       // reads SQLite → populates store (avgTime from getAverageTimeByLevel(), 0 for levels without games)
 }
 ```
@@ -642,6 +644,7 @@ const { board, selectedCell, highlightedCells, clueCell,
 - Manages full game loop: cell selection, number placement, error tracking, bonuses
 - Validates placement against `solutionBoard` (not board rules)
 - Saves game state on app background via `AppState` listener
+- **Pause:** `paused` state + `pauseGame` (`useCallback`; no-op on a full board → `checkGame`; stops the timer) / `resumeGame` (restarts the timer, even if it hadn't started). The same `AppState` listener calls `pauseGame()` on any non-`active` state **only when `timerRunning`** (keep that guard — without it a game that hasn't started opens "Paused" on return; a test covers it)
 - Detects completed rows/cols/grids/numbers → bonus points + spin animation. All of it runs **in the correct-number branch of `handleClickNumberPad`** (an event, not an effect): module-level pure helpers `getCompletedNumbers(board)` and `getPlacementBonus(board, row, col, newNumbers)` (bonus before × factor), newly completed numbers = old board vs new board; if `checkGame(newBoard)` → `completeGame(score)` (haptic, time bonus, stop timer, spin `ALL_CELLS`, records, `saveCompletedGame`, modal after 950 ms). It can only run once: a full board has no editable cell left. Don't move this logic back into an effect (it ran every second via `timer` and needed refs to avoid repeating itself)
 - Animation triggers all follow the same `{ ..., key: Date.now() }` pattern — a new `key` restarts the animation even when the payload repeats (same number, same cells):
   - `padShake { number, key }` — set on a wrong number → `NumberPad` shakes that button
@@ -655,6 +658,7 @@ const { board, selectedCell, highlightedCells, clueCell,
 - Wrong number placement deselects the cell and clears highlights, shakes the pad button and fires `onErrorHaptic` (a correct one uses `onClickHapticHeavy`, so they feel different)
 - Non-editable cells can be selected for reference; pressing a number pad button while one is selected deselects it, sets `activeNumber` to the pressed number (highlighting matching cells), and shows "Select an empty cell first"
 - Streak-broke modal fires exactly once at `errors === 4`, opened directly in the wrong-number branch of `handleClickNumberPad` (not from an effect — `react-hooks/set-state-in-effect`); subsequent errors only trigger the "Invalid number" notification. A resumed game never re-opens it (nothing runs on mount)
+- **Streak on the board:** `streak` = the level's `currentStreak` from `useGameScoresStore` (selector on `scoresByLevels`), **0 in daily mode** (errors can't break the daily streak); `streakBroken = errors > 3` (same rule as `saveCompletedGame`'s `lostStreak`). After completion `loadFromDatabase()` updates it behind the modal
 - Android hardware/gesture back is blocked on the board (`BackHandler` returning `true`); iOS swipe-back is off via `gestureEnabled: false` on the `Game` screen in `_layout.tsx`. The only way out is the in-app back button (`handleGoBackAndSaveCurrent` → save + `router.back()`)
 - **Daily mode** = the optional `dailyDate` prop is set (no `mode` union). Then: `saveCurrentGame` writes `dailyService.saveProgress` instead of `savedGamesService.save`; `completeGame` calls `dailyService.complete` + `useDailyStore.getState().loadDaily()` instead of `saveCompletedGame` (no level records); no level-streak modal at 4 errors; leaving reloads the daily store instead of setting `hasSavedGame`
 - `saveCurrentGame` returns early on a full board (`checkGame`) — backgrounding the app during the completion modal used to save a finished game as resumable
@@ -696,7 +700,7 @@ const { timer, setTimer, timerRunning, setTimerRunning, formatTimer, timerMultip
 ```
 
 - Counts seconds while `timerRunning = true`
-- `formatTimer()` → `"MM:SS"` under 1 hour, `"HH:MM:SS"` from 1 hour up. `GameBoard`'s `timeLabel` uses `minWidth` (the level pill, `flex: 1`, shrinks to make room) and `fontVariant: ["tabular-nums"]` (no jiggle each second)
+- `formatTimer()` → `"MM:SS"` under 1 hour, `"HH:MM:SS"` from 1 hour up. `GameBoard`'s `timeLabel` uses `minWidth` (the level pill, `flex: 1`, shrinks to make room) and `fontVariant: ["tabular-nums"]` (no jiggle each second). Accepted (2026-12-19): the label widens once at 1:00:00 and the pill shrinks — rare, and reserving the hour width would shorten the pill for everyone. Revisit only with data (ROADMAP backlog)
 - `timerMultiply` is derived, not state: `Math.floor(timer / 30)` (time penalty for scoring, +1 every 30 s). A resumed game only needs `setTimer(initialTimer)`. Don't turn it back into state updated by an effect (`react-hooks/set-state-in-effect` lint error)
 
 ### useLevel (`hooks/useLevel.tsx`)
@@ -733,6 +737,8 @@ Presentational component — all logic delegated to `useGameBoard` hook.
 - Header pill: level games → tinted pill with the level name; daily (`dailyDate`) → solid `accentBase` pill "📅 Daily · <date>" (`daily.pill` + `formatDateKey`), `numberOfLines={1} adjustsFontSizeToFit`. The dot is the level color in both
 
 - Renders board grid, score card, number pad, clue row, modals
+- The timer is the pause button: `Pressable` with `game.pauseA11y` ("Pause game. Time {{time}}"), text "⏸ MM:SS" → `pauseGame`. Paused modal = `ConfirmationModal` (`game.pausedTitle` / `pausedContent`, accept `game.resume` → `resumeGame`); every `NumberCell` gets `hideValue` while `paused`
+- Streak under the error dots (ERRORS block): fixed-height `streakRow` (the score card never changes height) with "🔥 N", or faded "💔 N" once `streakBroken`; hidden when `streak` is 0. A11y: `game.streakA11y` (plural `_one` / `_other`, `count`) / `game.streakLostA11y`
 - Consumes everything from `useGameBoard(props)`
 - No business logic. Its only local state is layout: `boardLayout` / `padLayout` from `onLayout` on the board (`boardWrap`) and on a `View` wrapping `NumberPad`. Both are direct children of the same `container`, so their positions and the absolute `FlyingNumber` overlay share one coordinate system
 - Flight path by formula: cell center = board x/y + border (1.5) + `col`/`row × CELL_SIZE` + half a cell; pad button center = pad center + `(number − 5) × (PAD_SIZE + PAD_GAP)` (the pad row is centered, 5 is the middle button — `NumberPad` must keep using `PAD_GAP`)
@@ -774,7 +780,9 @@ Row of 9 number buttons, each a `PadButton` subcomponent (hooks can't live insid
 
 #### SettingsBlock (`components/settings/SettingsBlock.tsx`)
 
-Container for all settings toggles: color mode, language, vibration, sound, analytics. Uses SVG icons (analytics uses an emoji). The analytics card reads `getStoredConsent()` on mount and saves with `saveAnalyticsConsent()`.
+Container for all settings toggles: color mode, language, vibration, sound, analytics, plus the **Reset statistics** card. Uses SVG icons from `assets/svgs`. The analytics card reads `getStoredConsent()` on mount and saves with `saveAnalyticsConsent()`.
+
+- **Reset statistics** (🗑 `TrashBinIcon`): `resetStep` state (`"confirm" | "done" | null`) drives **one** `ConfirmationModal` slot (warning + Cancel/Reset → ✅ done + Got it) — iOS can't present a Modal while another is dismissing. `handleConfirmReset`: `resetGameScores()` → `setHasSavedGame(false)` + `setSavedGameLevel(null)` → `loadDaily()` (otherwise Home keeps "Continue" and the old streak until restart); errors → `Sentry.captureException`. Wipes everything `clearAllData()` wipes (history, level/global stats, daily rows, saved game → Hard/Expert re-lock); settings (theme, language, consent, onboarding flag) stay. With `totalGames === 0` the onboarding modal can show again (accepted: fresh start)
 
 #### SettingsCard (`components/settings/SettingsCard.tsx`)
 
@@ -936,9 +944,9 @@ npm run reset-project  # Reset to starter template
 | `assets/images/icon/`   | adaptive-iconv2.png                                                          |
 | `assets/screenshots/`   | 12 screenshots for README and App Store listing                              |
 | `assets/sounds/`        | select-3124.wav (UI interaction sound)                                       |
-| `assets/svgs/`          | colorMode.svg, soundDisabled/Enabled.svg, vibDisabled/Enabled.svg + index.ts |
+| `assets/svgs/`          | analytics.svg, colorMode.svg, language.svg, soundDisabled/Enabled.svg, trashBin.svg, vibDisabled/Enabled.svg + index.ts |
 
-SVG exports from `assets/svgs/index.ts`: `ColorModeIcon`, `SoundDisabledIcon`, `SoundEnabledIcon`, `VibDisabledIcon`, `VibEnabledIcon`
+SVG exports from `assets/svgs/index.ts`: `AnalyticsIcon`, `ColorModeIcon`, `LanguageIcon`, `SoundDisabledIcon`, `SoundEnabledIcon`, `TrashBinIcon`, `VibDisabledIcon`, `VibEnabledIcon`. Jest has no SVG transform → tests rendering a component with icons mock `@/assets/svgs` (every export → `() => null`; add new icons there too)
 
 ---
 
@@ -1008,10 +1016,10 @@ Three workflows in `.eas/workflows/`, run on Expo's infrastructure (not GitHub A
 - Every module mock in `__mocks__/` written as `module.exports = {...}` needs `__esModule: true` — otherwise Babel's `import * as X` / default-import interop hands the test a **copy** of the exports, and `jest.spyOn(X, "fn")` replaces the function on the copy while the app code keeps calling the original. `expo_localization.js` (mapped from `expo-localization`) returns an English device; override per test with `jest.spyOn(Localization, "getLocales")`
 - `jest.config.js` `setupFiles` loads `i18n/index.ts`, so components using `t()` render real English text in tests. If a test shows raw keys (`levels.easy.name`) instead of text, i18n wasn't initialized — usually the VS Code Jest extension's watch process was started before a `jest.config.js` change: run "Jest: Stop All Runners" → "Jest: Start All Runners" (or "Developer: Reload Window")
 - The Reanimated mock (`__mocks__/react-native-reanimated.js`) sets `__esModule: true` (otherwise `import Animated from …` gets the whole module and `Animated.View` is undefined); `useSharedValue` supports `.value`, `.get()` and `.set()`; `FadeIn` / `FadeOut` / `LinearTransition` are no-op chainable builders — add new layout animations there when a component uses them. `withTiming` / `withSequence` / `withDelay` are `jest.fn`s returning a plain value, so tests can assert an animation started (`jest.mocked(withDelay)` + `mockClear()`); `useReducedMotion` returns `false`
-- `useGameBoard.test.ts` builds a valid solved board by formula (`((r*3 + ⌊r/3⌋ + c) % 9) + 1`) and chooses the empty cells per test; mocks `dbServices`, `expo-haptics`, `expo-router`; fake timers; one handler call per `act` (handlers read `selectedCell` from the last render); texts asserted via `i18n.t(...)`. Run it after any change to the game loop. Daily mode: pass `{ dailyDate }` in the helper's `extraProps`; `dailyService` is mocked and `useDailyStore.setState({ loadDaily: jest.fn()... })` stubs the store action
+- `useGameBoard.test.ts` builds a valid solved board by formula (`((r*3 + ⌊r/3⌋ + c) % 9) + 1`) and chooses the empty cells per test; mocks `dbServices`, `expo-haptics`, `expo-router`; fake timers; one handler call per `act` (handlers read `selectedCell` from the last render); texts asserted via `i18n.t(...)`. Run it after any change to the game loop. Daily mode: pass `{ dailyDate }` in the helper's `extraProps`; `dailyService` is mocked and `useDailyStore.setState({ loadDaily: jest.fn()... })` stubs the store action. Pause/auto-pause: `jest.spyOn(AppState, "addEventListener")` **only to read `spy.mock.calls`** (helper `latestAppStateHandler`: last `"change"` handler — the effect re-subscribes when its deps change), then call it with `"background"` / `"inactive"`. Never `mockImplementation` / `mockRestore` there: jest-expo's `AppState.addEventListener` is already a `jest.fn`, `spyOn` returns that same mock and `mockRestore()` wipes its implementation → every later test crashes on `sub.remove()` (`undefined`). Streak: set `useGameScoresStore.setState({ scoresByLevels })` and `useBoardStore.setState({ errors: 4 })` inside `act`
 - Daily: `random.test` / `gameLogic.test` pin **golden values** of the seeded generator (an intended algorithm change must update them **and** bump `DAILY_GENERATOR_VERSION`); `daily.test` uses fixed date keys (no fake clock needed); `dailyStore.test` mocks `dailyService`; `DailyCard.test` mocks the store object and `useFocusEffect` (no DB)
 - Analytics: `mixpanel-react-native` is mapped to `__mocks__/mixpanel_react_native.js` (`Mixpanel` constructor returning `jest.fn`s; `hasOptedOutTracking` → `true`). `analytics.test` reloads the module per test (`jest.resetModules()` + `require`) because `utils/analytics.ts` keeps the instance in module state. **Any test that imports code using `track` must `jest.mock("@/utils/analytics")`** — otherwise the real module pulls in `@sentry/react-native` (ESM) and Jest fails with "Must use import to load ES Module". `useGameBoard.test` asserts the `track` calls
-- `GameBoard.test` mocks `useGameBoard` and `expo-router` (clue button label in English/Spanish); `gameScoresStore.test` mocks `dbServices` and checks `loadFromDatabase` merges `avgTime`. The SQL of `getAverageTimeByLevel` isn't unit-tested (DB mocked) — check it in the app
+- `GameBoard.test` mocks `useGameBoard` and `expo-router` (clue button label in English/Spanish); `gameScoresStore.test` mocks `dbServices` and checks `loadFromDatabase` merges `avgTime` and that `resetGameScores` clears before reloading (`invocationCallOrder`). `SettingsBlock.test` mocks `@/assets/svgs`, `useHaptic`, `useLoadSound`, `@/utils/analytics`, `@/i18n/language`, `dbServices`, `@sentry/react-native`, stubs the store actions with `setState` and covers Cancel / Reset (stores refreshed, done message). The SQL of `getAverageTimeByLevel` isn't unit-tested (DB mocked) — check it in the app
 - ESLint: `no-require-imports` is off for `__test__` / `__mocks__` (the `resetModules` + `require` pattern). Run `npx jest --clearCache` if Jest behaves oddly after a config change
 - Runs in CI via `ci-fast.yaml` together with lint and typecheck
 
@@ -1049,7 +1057,7 @@ Migrations auto-run at app startup via `initializeDB()` (no `drizzle-kit migrate
 ### Known Items
 
 1. **SCHEMES constant:** Only Teal is implemented; Violet and Sky are commented out in `constants/colors.ts`
-2. **Database backup / reset stats:** `utils/databaseBackup.ts` and `resetGameScores()` are fully implemented but have no UI entry point in Settings yet
+2. **Database backup:** `utils/databaseBackup.ts` (stats-only JSON export + share sheet) has no UI on purpose (2026-12-19): an export without import isn't useful to players. A real backup = Export + Import (all tables incl. daily, file picker) — only if players ask, or with cloud sync. Reset statistics has a UI in Settings
 
 ### Code Conventions
 
