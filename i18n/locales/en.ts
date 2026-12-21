@@ -58,6 +58,9 @@ const en = {
       "• On Easy and Medium levels, selecting an empty cell highlights its row, column and 3x3 grid.",
     pad: "• Tap a number from the number pad at the bottom to place it in the selected cell.",
     clue: '• If you get stuck, use the "Clue" button for a hint!',
+    notes:
+      "• Not sure yet? Turn on ✏️  Notes to write small numbers in a cell. They're free, and they clear themselves when you place the right number.",
+    pause: "• Tap the timer to pause. The board stays hidden until you resume.",
   },
   home: {
     tagline: "Think. Scan. Place.",
@@ -112,6 +115,9 @@ const en = {
     streakA11y_one: "Win streak: {{count}} game",
     streakA11y_other: "Win streak: {{count}} games",
     streakLostA11y: "Streak lost. It was {{count}}",
+    notes: "Notes",
+    notesA11y: "Notes mode",
+    notesHint: "When on, the number pad writes small notes in the selected cell",
   },
   finished: {
     score: "Score",
@@ -124,6 +130,7 @@ const en = {
     value: "Row {{row}}, column {{col}} value {{value}}",
     given: "Row {{row}}, column {{col}} value {{value}}, given",
     empty: "Row {{row}}, column {{col}}, empty",
+    notes: "Row {{row}}, column {{col}}, empty, notes {{notes}}",
     hint: "Double tap to select",
     hintFilled: "Double tap to highlight this number on the board",
   },
@@ -131,6 +138,7 @@ const en = {
     number: "Number {{number}}",
     completed: "Already placed",
     place: "Place this number",
+    note: "Add or remove this note",
   },
   stats: {
     title: "Statistics",

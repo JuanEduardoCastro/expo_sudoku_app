@@ -48,6 +48,8 @@ const hookResult = (overrides: Record<string, unknown> = {}) =>
     resumeGame: jest.fn(),
     streak: 0,
     streakBroken: false,
+    notesMode: false,
+    toggleNotesMode: jest.fn(),
     ...overrides,
   }) as unknown as ReturnType<typeof useGameBoard>;
 
@@ -142,5 +144,24 @@ describe("GameBoard — streak", () => {
 
     expect(getByText("💔 5")).toBeTruthy();
     expect(getByLabelText("Streak lost. It was 5")).toBeTruthy();
+  });
+});
+
+describe("GameBoard — notes", () => {
+  it("toggles notes mode when pressed", async () => {
+    const toggleNotesMode = jest.fn();
+    jest.mocked(useGameBoard).mockReturnValue(hookResult({ toggleNotesMode }));
+    const { getByLabelText } = await renderBoard();
+
+    await fireEvent.press(getByLabelText("Notes mode"));
+
+    expect(toggleNotesMode).toHaveBeenCalledTimes(1);
+  });
+
+  it("exposes the on state", async () => {
+    jest.mocked(useGameBoard).mockReturnValue(hookResult({ notesMode: true }));
+    const { getByRole } = await renderBoard();
+
+    expect(getByRole("switch", { checked: true })).toBeTruthy();
   });
 });

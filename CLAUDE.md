@@ -8,7 +8,7 @@ A feature-rich Sudoku mobile application built with React Native and Expo SDK 58
 **Platform:** iOS (minimum 16.4), Android, Web
 **Bundle ID (iOS):** com.juancastro.sudokuapp
 **Package (Android):** com.juancastro.sudokuapp
-**Documentation Updated:** 2026-12-19
+**Documentation Updated:** 2026-12-21
 
 ---
 
@@ -187,6 +187,7 @@ expo_sudoku_app/
 │   ├── analytics.ts             # Mixpanel wrapper: typed events, consent, initAnalytics(), track()
 │   ├── random.ts                # Seeded PRNG (FNV-1a hashSeed + mulberry32)
 │   ├── daily.ts                 # Daily challenge: date keys, weekday level, seed, streaks, summary
+│   ├── notes.ts                 # Notes (pencil marks): toggleNote(), clearNotesAfterPlacement()
 │   ├── formatters.ts            # formatSeconds(), formatNumber(), formatDateKey(), formatCountdown() — follow the app language
 │   ├── migrateSettings.ts       # One-time AsyncStorage → SQLite migration
 │   ├── databaseBackup.ts        # Export/share DB as JSON backup
@@ -208,11 +209,11 @@ expo_sudoku_app/
 │   └── app-terms-&-conditions.html # Terms & conditions
 │
 ├── __test__/                    # Jest unit tests (see Testing section)
-│   ├── components/              # ConfirmationModal, DailyCard, FlyingNumber, GameBoard, LevelBox, LevelStatCard, NumberCell, NumberPad, ScoresByLevel
+│   ├── components/              # ConfirmationModal, DailyCard, FlyingNumber, GameBoard, LevelBox, LevelStatCard, NumberCell, NumberPad, ScoresByLevel, SettingsBlock
 │   ├── hooks/                   # useGameBoard, useHaptic, useLevel, useLoadSound, useTimer
 │   ├── i18n/                    # i18n
 │   ├── store/                   # dbServices, dailyStore, gameScoresStore
-│   └── utils/                   # analytics, daily, formatters, gameLogic, random
+│   └── utils/                   # analytics, daily, formatters, gameLogic, notes, random
 │
 ├── __mocks__/                   # Jest module mocks: useStyles, ColorModeContext, expo_audio, expo_localization, mixpanel_react_native, reanimated
 │
@@ -254,6 +255,7 @@ expo_sudoku_app/
 - **Scoring:** Base points × factor, bonus for completing rows/cols/grids
 - **Error Tracking:** Streak breaks if errors exceed 3; wrong number deselects the current cell
 - **Timer:** Tracks duration; every 30s increases the time penalty multiplier
+- **Notes (pencil marks):** the "✏️ Notes" toggle (clue row) switches the pad to notes: a number adds/removes a small note in the selected empty cell. Free (no points, no errors, never validated). Stays on until turned off; starts off in every game; using a clue turns it off. Placing a correct number auto-removes it from the notes of its row, column and box. Saved with the game (level and daily)
 - **Pause:** tapping the timer ("⏸ MM:SS") stops it and opens a "Paused" modal with **Resume**; the board's numbers are hidden while paused (no free thinking time). Auto-pauses when the app leaves the foreground (`background` / `inactive`) — only while the timer is running (not before the first move, not after the game is complete)
 - **Resume Game:** Save in-progress game and continue later via `savedGamesService`
 - **Cell Selection:** Any cell (filled or empty) can be selected; filled cells cannot be changed; selecting a filled cell highlights all other cells on the board with the same number; empty cells highlight row/col/3×3 grid on levels 1–2 only; pressing a number pad button while a non-editable cell is selected deselects the cell, highlights all cells with that number, and shows "Select an empty cell first"
@@ -542,7 +544,7 @@ Translation sections in `en.ts` / `es.ts`: `common`, `settings`, `errorBoundary`
 - **Level names:** `LevelConfig.name` is an internal English name (also stored in the DB as `levelStats.name`) and is never displayed. Display `t(`levels.${slug}.name`)` / `.sub`, using `LevelConfig.slug` or `getLevelSlug(levelId)` (unknown ids → `"test"`). `useLevel().levelString` is already translated (`t` is in its `useMemo` deps, so it updates on language change)
 - **Notifications:** `useGameBoard` calls `t()` when it creates the message, so `useNotificationMessageStore` holds already-translated text (the 2 s message can't outlive a language change). Don't name local variables `t` in components/hooks that use `useTranslation` (the notification timeout in `useGameBoard` is `timeoutId` for that reason)
 - **`ConfirmationModal`** translates only its own fixed labels (`finished.*`: stat labels and record badges, emoji included in the text); `title` / `content` / button texts arrive as props already translated by the caller
-- **Accessibility labels** are full-sentence keys too: `cell.value` / `cell.given` / `cell.empty`, `pad.number` — tests assert the exact English labels, so a changed English string breaks them on purpose
+- **Accessibility labels** are full-sentence keys too: `cell.value` / `cell.given` / `cell.empty` / `cell.notes`, `pad.number` — tests assert the exact English labels, so a changed English string breaks them on purpose
 - **Class components** (`ErrorBoundary`) can't use hooks → `import i18n from "@/i18n"` and `i18n.t(...)`
 - Dev-only strings (Sentry test button, DesignPreview) stay in English
 
@@ -605,6 +607,7 @@ type CellProps = {
   value: number | null; // 1–9 or null (empty)
   editable: boolean; // user-modifiable (false for givens AND correctly placed numbers)
   given?: boolean; // true for numbers generated with the puzzle; missing on games saved before 2026-12 → fallback `!editable`
+  notes?: number[]; // pencil marks, sorted; missing on boards saved before 1.3.0 → treat as []
 };
 
 type Board = CellProps[][]; // 9×9
@@ -658,6 +661,7 @@ const { board, selectedCell, highlightedCells, clueCell,
 - Wrong number placement deselects the cell and clears highlights, shakes the pad button and fires `onErrorHaptic` (a correct one uses `onClickHapticHeavy`, so they feel different)
 - Non-editable cells can be selected for reference; pressing a number pad button while one is selected deselects it, sets `activeNumber` to the pressed number (highlighting matching cells), and shows "Select an empty cell first"
 - Streak-broke modal fires exactly once at `errors === 4`, opened directly in the wrong-number branch of `handleClickNumberPad` (not from an effect — `react-hooks/set-state-in-effect`); subsequent errors only trigger the "Invalid number" notification. A resumed game never re-opens it (nothing runs on mount)
+- **Notes:** `notesMode` state + `toggleNotesMode`. In `handleClickNumberPad` the notes branch runs after the non-editable check and **returns before** the solution check (`toggleNote` + refresh `selectedCell` from the new board, medium haptic). The correct-number branch builds `newBoard` with `clearNotesAfterPlacement`; a wrong number keeps the notes; `handleClueCount` sets `notesMode` to false. Notes live inside the board (`CellProps.notes`) → saved in `boardState` JSON with no migration, and `generatesBoard` is untouched (no `DAILY_GENERATOR_VERSION` bump)
 - **Streak on the board:** `streak` = the level's `currentStreak` from `useGameScoresStore` (selector on `scoresByLevels`), **0 in daily mode** (errors can't break the daily streak); `streakBroken = errors > 3` (same rule as `saveCompletedGame`'s `lostStreak`). After completion `loadFromDatabase()` updates it behind the modal
 - Android hardware/gesture back is blocked on the board (`BackHandler` returning `true`); iOS swipe-back is off via `gestureEnabled: false` on the `Game` screen in `_layout.tsx`. The only way out is the in-app back button (`handleGoBackAndSaveCurrent` → save + `router.back()`)
 - **Daily mode** = the optional `dailyDate` prop is set (no `mode` union). Then: `saveCurrentGame` writes `dailyService.saveProgress` instead of `savedGamesService.save`; `completeGame` calls `dailyService.complete` + `useDailyStore.getState().loadDaily()` instead of `saveCompletedGame` (no level records); no level-streak modal at 4 errors; leaving reloads the daily store instead of setting `hasSavedGame`
@@ -738,6 +742,7 @@ Presentational component — all logic delegated to `useGameBoard` hook.
 
 - Renders board grid, score card, number pad, clue row, modals
 - The timer is the pause button: `Pressable` with `game.pauseA11y` ("Pause game. Time {{time}}"), text "⏸ MM:SS" → `pauseGame`. Paused modal = `ConfirmationModal` (`game.pausedTitle` / `pausedContent`, accept `game.resume` → `resumeGame`); every `NumberCell` gets `hideValue` while `paused`
+- Clue row (`bottomRow`, fixed height 32 so a 2-line message never moves the pad): clues | notification (`flex: 1`, 2 lines) | notes toggle (`accessibilityRole="switch"`, `game.notesA11y`, solid accent when on). Passes `activeNumber` to `NumberCell` and `notesMode` to `NumberPad`
 - Streak under the error dots (ERRORS block): fixed-height `streakRow` (the score card never changes height) with "🔥 N", or faded "💔 N" once `streakBroken`; hidden when `streak` is 0. A11y: `game.streakA11y` (plural `_one` / `_other`, `count`) / `game.streakLostA11y`
 - Consumes everything from `useGameBoard(props)`
 - No business logic. Its only local state is layout: `boardLayout` / `padLayout` from `onLayout` on the board (`boardWrap`) and on a `View` wrapping `NumberPad`. Both are direct children of the same `container`, so their positions and the absolute `FlyingNumber` overlay share one coordinate system
@@ -758,7 +763,9 @@ Overlay tile that carries a correct number from its pad button to its cell.
 
 Individual 9×9 grid cell with Reanimated animations (rotation + scale).
 
-**Props:** `{ cell, selected, highlighted, sameNumber, editable, isError, onPress, hideValue, spinKey }`
+**Props:** `{ cell, selected, highlighted, sameNumber, editable, isError, onPress, hideValue, spinKey, activeNumber }`
+
+- Notes: empty cells with `notes` render `notesGrid` (absolute fill, wrapping row of 9 `NOTE_SIZE` boxes = 3×3; missing digits render empty so each digit keeps its spot). The note equal to `activeNumber` is accent-colored; hidden with `hideValue` (pause). Label: `cell.notes`
 
 - Spin: a new `spinKey` waits `FLIGHT_MS` (`withDelay`), then grows to 1.25, spins 360° once (800 ms) and shrinks back. Rotation restarts from 0 inside the animation (`withSequence(withTiming(0, { duration: 0 }), …)`), so it never depends on where the last spin ended. No timers, no global flag — each cell animates itself. The animated style is always applied (identity when idle)
 - Accessibility hint: `cell.hint` on editable cells, `cell.hintFilled` ("Double tap to highlight this number on the board") on filled ones (they're selectable too)
@@ -772,8 +779,9 @@ Individual 9×9 grid cell with Reanimated animations (rotation + scale).
 
 Row of 9 number buttons, each a `PadButton` subcomponent (hooks can't live inside `.map`), keyed by number.
 
-**Props:** `{ onPress(number), clueCell, completedNumbers, shake }` — `clueCell` highlights the active clue number; completed numbers are faded and disabled; `shake { number, key }` shakes that button (4px, ~240 ms, own `translateX` shared value).
+**Props:** `{ onPress(number), clueCell, completedNumbers, shake, notesMode }` — `clueCell` highlights the active clue number; completed numbers are faded and disabled; `shake { number, key }` shakes that button (4px, ~240 ms, own `translateX` shared value).
 
+- `notesMode`: buttons lose the card (transparent background and border — border width and size stay, so layout and flight path don't change), smaller accent-colored numbers, hint `pad.note`. A clue number keeps its solid background
 - Row gap is `PAD_GAP` (the same constant `PAD_SIZE` is computed with) → the pad lines up with the board edges, and `GameBoard`'s flight formula depends on it
 
 ### Settings
@@ -885,6 +893,10 @@ Date + weekday level card, 🔥 current / best streak tiles, then: not played �
 Core Sudoku algorithms. See [Game Logic](#game-logic) section for details.
 
 Exports: `isValid`, `generatesBoard`, `checkGame`, `checkRow`, `checkCol`, `checkGrid`, `checkCell`
+
+### notes.ts
+
+Pure functions returning a new board: `toggleNote(board, row, col, number)` (adds/removes, sorted; ignores filled cells) and `clearNotesAfterPlacement(board, row, col, number)` (empties the placed cell's notes, removes the number from its row/column/box).
 
 ### formatters.ts
 

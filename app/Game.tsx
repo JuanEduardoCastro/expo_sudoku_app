@@ -21,6 +21,7 @@ export type CellProps = {
   value: number | null;
   editable: boolean;
   given?: boolean;
+  notes?: number[];
 };
 
 export type Board = CellProps[][];

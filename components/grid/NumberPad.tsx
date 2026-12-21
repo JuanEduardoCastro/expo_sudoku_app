@@ -2,6 +2,7 @@ import { PAD_GAP, PAD_SIZE } from "@/constants/dimensions";
 import { numbersPad } from "@/constants/initialGrid";
 import { textVar } from "@/constants/textVar";
 import { TColors } from "@/constants/types";
+import { useColorMode } from "@/context/ColorModeContext";
 import useStyles from "@/hooks/useStyles";
 import React, { useEffect } from "react";
 import { useTranslation } from "react-i18next";
@@ -21,6 +22,7 @@ export type NumberPadProps = {
   clueCell?: number | null;
   completedNumbers?: Set<number>;
   shake?: { number: number; key: number } | null;
+  notesMode?: boolean;
 };
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
@@ -33,10 +35,19 @@ type PadButtonProps = {
   isClue: boolean;
   isCompleted: boolean;
   shakeKey?: number;
+  notesMode?: boolean;
 };
 
-const PadButton = ({ number, onPress, isClue, isCompleted, shakeKey }: PadButtonProps) => {
+const PadButton = ({
+  number,
+  onPress,
+  isClue,
+  isCompleted,
+  shakeKey,
+  notesMode,
+}: PadButtonProps) => {
   const { colors, styles } = useStyles(createStyles);
+  const { colorMode } = useColorMode();
   const { t } = useTranslation();
   const offsetX = useSharedValue(0);
 
@@ -60,10 +71,11 @@ const PadButton = ({ number, onPress, isClue, isCompleted, shakeKey }: PadButton
     <AnimatedPressable
       disabled={isCompleted}
       accessibilityLabel={t("pad.number", { number })}
-      accessibilityHint={isCompleted ? t("pad.completed") : t("pad.place")}
+      accessibilityHint={t(isCompleted ? "pad.completed" : notesMode ? "pad.note" : "pad.place")}
       accessibilityRole="button"
       style={[
         styles.numberBox,
+        notesMode && styles.numberBoxNotes,
         isCompleted && { opacity: 0.4 },
         isClue && {
           backgroundColor: colors.accentBase,
@@ -76,7 +88,10 @@ const PadButton = ({ number, onPress, isClue, isCompleted, shakeKey }: PadButton
       <AppText
         style={[
           styles.numberText,
-          { color: isClue ? colors.accentLight : colors.text },
+          { color: colors.text },
+          notesMode && styles.numberTextNotes,
+          notesMode && { color: colorMode === "dark" ? colors.accentSoft : colors.accentBase },
+          isClue && { color: colors.accentLight },
           isCompleted && { color: colors.cellGiven },
         ]}
       >
@@ -86,7 +101,7 @@ const PadButton = ({ number, onPress, isClue, isCompleted, shakeKey }: PadButton
   );
 };
 
-const NumberPad = ({ onPress, clueCell, completedNumbers, shake }: NumberPadProps) => {
+const NumberPad = ({ onPress, clueCell, completedNumbers, shake, notesMode }: NumberPadProps) => {
   const { styles } = useStyles(createStyles);
 
   return (
@@ -99,6 +114,7 @@ const NumberPad = ({ onPress, clueCell, completedNumbers, shake }: NumberPadProp
           isClue={number === clueCell}
           isCompleted={!!completedNumbers?.has(number)}
           shakeKey={shake?.number === number ? shake.key : undefined}
+          notesMode={notesMode}
         />
       ))}
     </View>
@@ -126,6 +142,14 @@ const createStyles = (colors: TColors) =>
       borderColor: colors.border,
     },
     numberText: {
+      fontFamily: "SpaceMonoBold",
+      ...textVar.xlargeBold,
+    },
+    numberBoxNotes: {
+      backgroundColor: "transparent",
+      borderColor: "transparent",
+    },
+    numberTextNotes: {
       fontFamily: "SpaceMonoBold",
       ...textVar.xlargeBold,
     },

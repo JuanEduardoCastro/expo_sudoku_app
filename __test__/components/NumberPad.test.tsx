@@ -59,4 +59,12 @@ describe("NumberPad", () => {
 
     expect(withSequence).toHaveBeenCalledTimes(1);
   });
+
+  it("removes the card and changes the hint in notes mode", async () => {
+    const { getByLabelText } = await render(<NumberPad onPress={jest.fn()} notesMode />);
+
+    const button = getByLabelText("Number 5");
+    expect(button).toHaveStyle({ backgroundColor: "transparent" });
+    expect(button.props.accessibilityHint).toBe("Add or remove this note");
+  });
 });

@@ -17,6 +17,7 @@ import {
 } from "@/store/store_zustand";
 import { track } from "@/utils/analytics";
 import { checkCol, checkGame, checkGrid, checkRow, pickStartingNumber } from "@/utils/gameLogic";
+import { clearNotesAfterPlacement, toggleNote } from "@/utils/notes";
 import { useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -85,7 +86,8 @@ const useGameBoard = ({
   dailyDate,
 }: GameBoardProps) => {
   const { t } = useTranslation();
-  const { onClickHapticHeavy, onGameCompleteHaptic, onErrorHaptic } = useHaptic();
+  const { onClickHapticHeavy, onClickHapticMedium, onGameCompleteHaptic, onErrorHaptic } =
+    useHaptic();
   const { playSound } = useLoadSound();
   const cluetimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -121,6 +123,8 @@ const useGameBoard = ({
 
   const [streakBrokeModal, setStreakBrokeModal] = useState(false);
   const [paused, setPaused] = useState(false);
+
+  const [notesMode, setNotesMode] = useState(false);
 
   const [board, setBoard] = useState<Board>(generatedBoard);
 
@@ -184,6 +188,11 @@ const useGameBoard = ({
   const resumeGame = () => {
     setPaused(false);
     setTimerRunning(true);
+  };
+
+  const toggleNotesMode = () => {
+    onClickHapticMedium();
+    setNotesMode((prev) => !prev);
   };
 
   useEffect(() => {
@@ -366,6 +375,16 @@ const useGameBoard = ({
         return;
       }
 
+      if (notesMode) {
+        const { row, col } = selectedCell;
+        const newBoard = toggleNote(board, row, col, number);
+        setBoard(newBoard);
+        setSelectedCell(newBoard[row][col]);
+        playSound();
+        onClickHapticMedium();
+        return;
+      }
+
       const checkNumberInCell = solutionBoard[selectedCell.row][selectedCell.col].value === number;
       // const checkNumberInCell = isValid(board, selectedCell!.row, selectedCell!.col, number);
 
@@ -373,13 +392,15 @@ const useGameBoard = ({
         playSound();
         onClickHapticHeavy();
         const { row, col } = selectedCell;
-        const newBoard = board.map((cells, rowIndex) =>
+        const placedBoard = board.map((cells, rowIndex) =>
           cells.map((cell, cellIndex) =>
             rowIndex === row && cellIndex === col
               ? { ...cell, value: number, editable: false }
               : cell,
           ),
         );
+
+        const newBoard = clearNotesAfterPlacement(placedBoard, row, col, number);
 
         setBoard(newBoard);
         setFlight({ number, row, col, key: Date.now() });
@@ -451,6 +472,7 @@ const useGameBoard = ({
     }
     if (selectedCell !== null) {
       setRemainingClues((prev) => prev - 1);
+      setNotesMode(false);
       track("hint_used", {
         mode: dailyDate ? "daily" : "level",
         level,
@@ -510,6 +532,8 @@ const useGameBoard = ({
     resumeGame,
     streak,
     streakBroken,
+    notesMode,
+    toggleNotesMode,
   };
 };
 

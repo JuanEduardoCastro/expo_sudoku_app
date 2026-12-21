@@ -117,3 +117,33 @@ describe("NumberCell", () => {
     expect(queryByHintText(i18n.t("cell.hint"))).toBeNull();
   });
 });
+
+describe("NumberCell — notes", () => {
+  it("shows the notes and reads them in the label", async () => {
+    const { getByText, queryByText, getByLabelText } = await render(
+      <NumberCell cell={makeCell({ notes: [2, 7] })} onPress={jest.fn()} />,
+    );
+
+    expect(getByText("2")).toBeTruthy();
+    expect(getByText("7")).toBeTruthy();
+    expect(queryByText("5")).toBeNull();
+    expect(getByLabelText("Row 1, column 1, empty, notes 2, 7")).toBeTruthy();
+  });
+
+  it("hides the notes while paused", async () => {
+    const { queryByText } = await render(
+      <NumberCell cell={makeCell({ notes: [2] })} hideValue onPress={jest.fn()} />,
+    );
+
+    expect(queryByText("2")).toBeNull();
+  });
+
+  it("shows only the value on a filled cell", async () => {
+    const { getByText, queryByText } = await render(
+      <NumberCell cell={makeCell({ value: 4, notes: [2] })} onPress={jest.fn()} />,
+    );
+
+    expect(getByText("4")).toBeTruthy();
+    expect(queryByText("2")).toBeNull();
+  });
+});

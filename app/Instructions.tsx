@@ -25,7 +25,7 @@ const Instructions = () => {
       <View style={{ height: verticalScale(42) }} />
 
       <ScrollView
-        scrollEnabled={false}
+        alwaysBounceVertical={false}
         style={{ flex: 1, width: "100%" }}
         showsVerticalScrollIndicator={false}
       >
@@ -34,6 +34,8 @@ const Instructions = () => {
           <AppText style={styles.ruleText}>{t("instructions.highlight")}</AppText>
           <AppText style={styles.ruleText}>{t("instructions.pad")}</AppText>
           <AppText style={styles.ruleText}>{t("instructions.clue")}</AppText>
+          <AppText style={styles.ruleText}>{t("instructions.notes")}</AppText>
+          <AppText style={styles.ruleText}>{t("instructions.pause")}</AppText>
         </View>
       </ScrollView>
     </SafeAreaView>
@@ -68,6 +70,7 @@ const createStyles = (colors: TColors) =>
       width: "100%",
       paddingHorizontal: scale(16),
       gap: scale(20),
+      paddingBottom: verticalScale(24),
     },
     title: {
       fontSize: 28,
