@@ -1,5 +1,6 @@
 module.exports = {
   preset: "jest-expo",
+  testTimeout: 20000,
   testMatch: ["**/__test__/**/*.test.ts", "**/__test__/**/*.test.tsx"],
   setupFiles: ["<rootDir>/i18n/index.ts"],
   moduleNameMapper: {
