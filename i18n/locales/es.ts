@@ -116,6 +116,9 @@ const es: typeof en = {
     streakA11y_one: "Racha de victorias: {{count}} partida",
     streakA11y_other: "Racha de victorias: {{count}} partidas",
     streakLostA11y: "Racha perdida. Era de {{count}}",
+    notes: "Notas",
+    notesA11y: "Modo notas",
+    notesHint: "Al activarlo, los números se escriben como notas en la celda seleccionada",
   },
   finished: {
     score: "Puntos",
@@ -128,6 +131,7 @@ const es: typeof en = {
     value: "Fila {{row}}, columna {{col}}, valor {{value}}",
     given: "Fila {{row}}, columna {{col}}, valor {{value}}, número inicial",
     empty: "Fila {{row}}, columna {{col}}, vacía",
+    notes: "Fila {{row}}, columna {{col}}, vacía, notas {{notes}}",
     hint: "Toca dos veces para seleccionar",
     hintFilled: "Toca dos veces para resaltar este número en el tablero",
   },
@@ -135,6 +139,7 @@ const es: typeof en = {
     number: "Número {{number}}",
     completed: "Ya completado",
     place: "Coloca este número",
+    note: "Agrega o quita esta nota",
   },
   stats: {
     title: "Estadísticas",

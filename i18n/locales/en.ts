@@ -112,6 +112,9 @@ const en = {
     streakA11y_one: "Win streak: {{count}} game",
     streakA11y_other: "Win streak: {{count}} games",
     streakLostA11y: "Streak lost. It was {{count}}",
+    notes: "Notes",
+    notesA11y: "Notes mode",
+    notesHint: "When on, the number pad writes small notes in the selected cell",
   },
   finished: {
     score: "Score",
@@ -124,6 +127,7 @@ const en = {
     value: "Row {{row}}, column {{col}} value {{value}}",
     given: "Row {{row}}, column {{col}} value {{value}}, given",
     empty: "Row {{row}}, column {{col}}, empty",
+    notes: "Row {{row}}, column {{col}}, empty, notes {{notes}}",
     hint: "Double tap to select",
     hintFilled: "Double tap to highlight this number on the board",
   },
@@ -131,6 +135,7 @@ const en = {
     number: "Number {{number}}",
     completed: "Already placed",
     place: "Place this number",
+    note: "Add or remove this note",
   },
   stats: {
     title: "Statistics",

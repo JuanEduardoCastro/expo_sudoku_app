@@ -95,6 +95,8 @@ const GameBoard = (props: GameBoardProps) => {
     resumeGame,
     streak,
     streakBroken,
+    notesMode,
+    toggleNotesMode,
   } = useGameBoard(props);
 
   const flying = reduceMotion ? null : flight;
@@ -232,6 +234,7 @@ const GameBoard = (props: GameBoardProps) => {
                 isError={errorCell?.row === cell.row && errorCell?.col === cell.col}
                 hideValue={paused || (flying?.row === rowIndex && flying?.col === colIndex)}
                 spinKey={spin?.cells.has(`${rowIndex},${colIndex}`) ? spin.key : undefined}
+                activeNumber={activeNumber}
               />
             ))}
           </View>
@@ -264,6 +267,7 @@ const GameBoard = (props: GameBoardProps) => {
         <View style={styles.notifRow}>
           {notification.message && (
             <AppText
+              numberOfLines={2}
               style={[
                 styles.notifText,
                 { color: notification.type === "warning" ? colors.warning : colors.accept },
@@ -273,6 +277,22 @@ const GameBoard = (props: GameBoardProps) => {
             </AppText>
           )}
         </View>
+        <Pressable
+          accessibilityLabel={t("game.notesA11y")}
+          accessibilityHint={t("game.notesHint")}
+          accessibilityRole="switch"
+          accessibilityState={{ checked: notesMode }}
+          hitSlop={8}
+          onPress={toggleNotesMode}
+          style={[
+            styles.notesToggle,
+            notesMode && { backgroundColor: colors.accentBase, borderColor: colors.accentSoft },
+          ]}
+        >
+          <AppText style={[styles.notesText, notesMode && { color: colors.accentLight }]}>
+            ✏️ {t("game.notes")}
+          </AppText>
+        </Pressable>
       </View>
 
       <View style={{ height: verticalScale(14) }} />
@@ -282,6 +302,7 @@ const GameBoard = (props: GameBoardProps) => {
           clueCell={clueCell}
           completedNumbers={completedNumbers}
           shake={padShake}
+          notesMode={notesMode}
         />
       </View>
       {flying && flightPath && (
@@ -480,9 +501,11 @@ const createStyles = (colors: TColors) =>
       alignSelf: "center",
     },
     bottomRow: {
+      height: verticalScale(32),
       flexDirection: "row",
       justifyContent: "space-between",
       alignItems: "center",
+      gap: scale(10),
     },
     clueRow: {
       height: 25,
@@ -497,11 +520,25 @@ const createStyles = (colors: TColors) =>
       letterSpacing: 1.5,
     },
     notifRow: {
-      width: 220,
-      flexDirection: "row-reverse",
+      flex: 1,
+      alignItems: "center",
     },
     notifText: {
       ...textVar.smallBold,
       letterSpacing: 1.5,
+      textAlign: "center",
+    },
+    notesToggle: {
+      height: 28,
+      justifyContent: "center",
+      paddingHorizontal: scale(10),
+      borderRadius: 14,
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.surface,
+    },
+    notesText: {
+      ...textVar.smallBold,
+      color: colors.text,
     },
   });
