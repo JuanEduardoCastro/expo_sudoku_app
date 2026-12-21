@@ -60,6 +60,9 @@ const es: typeof en = {
       "• En los niveles Fácil y Medio, al seleccionar una celda vacía se resaltan su fila, su columna y su cuadro de 3x3.",
     pad: "• Toca un número del teclado inferior para colocarlo en la celda seleccionada.",
     clue: '• Si te atascas, ¡usa el botón "Pistas" para recibir ayuda!',
+    notes:
+      "• ¿Aún no lo tienes claro? Activa ✏️  Notas para escribir números pequeños en una celda. No cuestan puntos y se borran solas al colocar el número correcto.",
+    pause: "• Toca el tiempo para pausar. El tablero queda oculto hasta que continúes.",
   },
   home: {
     tagline: "Piensa. Observa. Coloca.",

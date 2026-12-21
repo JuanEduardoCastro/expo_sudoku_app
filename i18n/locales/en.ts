@@ -58,6 +58,9 @@ const en = {
       "• On Easy and Medium levels, selecting an empty cell highlights its row, column and 3x3 grid.",
     pad: "• Tap a number from the number pad at the bottom to place it in the selected cell.",
     clue: '• If you get stuck, use the "Clue" button for a hint!',
+    notes:
+      "• Not sure yet? Turn on ✏️  Notes to write small numbers in a cell. They're free, and they clear themselves when you place the right number.",
+    pause: "• Tap the timer to pause. The board stays hidden until you resume.",
   },
   home: {
     tagline: "Think. Scan. Place.",
