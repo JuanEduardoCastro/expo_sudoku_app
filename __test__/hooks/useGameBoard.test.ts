@@ -446,3 +446,83 @@ describe("useGameBoard — streak on the board", () => {
     expect(result.current.streak).toBe(0);
   });
 });
+
+describe("useGameBoard — notes", () => {
+  const toggleNotes = async (result: HookResult) => {
+    await act(async () => {
+      result.current.toggleNotesMode();
+    });
+  };
+
+  it("writes and removes notes without touching score or errors", async () => {
+    const { result } = await renderGameBoard();
+    await toggleNotes(result);
+    await selectCell(result, 0, 0);
+
+    await pressNumber(result, 9);
+    await pressNumber(result, 1);
+    expect(result.current.board[0][0].notes).toEqual([1, 9]);
+
+    await pressNumber(result, 9);
+    expect(result.current.board[0][0].notes).toEqual([1]);
+    expect(result.current.board[0][0].value).toBeNull();
+    expect(result.current.selectedCell).toMatchObject({ row: 0, col: 0 });
+    expect(result.current.score).toBe(0);
+    expect(result.current.errors).toBe(0);
+  });
+
+  it("cleans up the notes when the correct number is placed", async () => {
+    const { result } = await renderGameBoard();
+    await toggleNotes(result);
+    await selectCell(result, 0, 1);
+    await pressNumber(result, 1);
+    await selectCell(result, 0, 0);
+    await pressNumber(result, 1);
+
+    await toggleNotes(result);
+    await pressNumber(result, 1);
+
+    expect(result.current.board[0][0].value).toBe(1);
+    expect(result.current.board[0][0].notes).toEqual([]);
+    expect(result.current.board[0][1].notes).toEqual([]);
+  });
+
+  it("keeps the notes after a wrong number", async () => {
+    const { result } = await renderGameBoard();
+    await toggleNotes(result);
+    await selectCell(result, 0, 0);
+    await pressNumber(result, 5);
+
+    await toggleNotes(result);
+    await pressNumber(result, 9);
+
+    expect(result.current.errors).toBe(1);
+    expect(result.current.board[0][0].notes).toEqual([5]);
+  });
+
+  it("turns notes off when a clue is used", async () => {
+    const { result } = await renderGameBoard();
+    await toggleNotes(result);
+    await selectCell(result, 0, 0);
+
+    await act(async () => {
+      result.current.handleClueCount();
+    });
+
+    expect(result.current.notesMode).toBe(false);
+  });
+
+  it("saves the notes with the game", async () => {
+    const { result } = await renderGameBoard();
+    await toggleNotes(result);
+    await selectCell(result, 0, 0);
+    await pressNumber(result, 5);
+
+    await act(async () => {
+      await result.current.handleGoBackAndSaveCurrent();
+    });
+
+    const saved = (savedGamesService.save as jest.Mock).mock.calls[0][0];
+    expect(JSON.parse(saved.boardState)[0][0].notes).toEqual([5]);
+  });
+});
