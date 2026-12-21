@@ -333,6 +333,18 @@ describe("useGameBoard — daily mode", () => {
     expect(result.current.streakBrokeModal).toBe(false);
   });
 
+  it("refreshes the daily store when the app goes to the background", async () => {
+    const spy = jest.spyOn(AppState, "addEventListener");
+    await renderGameBoard(DEFAULT_EMPTY, DAILY);
+
+    await act(async () => {
+      latestAppStateHandler(spy)("background");
+    });
+
+    expect(dailyService.saveProgress).toHaveBeenCalled();
+    expect(useDailyStore.getState().loadDaily).toHaveBeenCalled();
+  });
+
   it("leaving saves progress in the daily slot, not the Continue slot", async () => {
     const { result } = await renderGameBoard(DEFAULT_EMPTY, DAILY);
 

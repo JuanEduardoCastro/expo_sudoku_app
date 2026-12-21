@@ -8,6 +8,7 @@ import * as schema from "@/store/schema";
 import { useBoardStore, useDailyStore, useGameScoresStore } from "@/store/store_zustand";
 import { initAnalytics, track } from "@/utils/analytics";
 import { migrateSettings } from "@/utils/migrateSettings";
+import { startWidgetSync } from "@/utils/widgetSync";
 import * as Sentry from "@sentry/react-native";
 import { drizzle, ExpoSQLiteDatabase } from "drizzle-orm/expo-sqlite";
 import { migrate } from "drizzle-orm/expo-sqlite/migrator";
@@ -50,6 +51,7 @@ export default Sentry.wrap(function RootLayout() {
       await useGameScoresStore.getState().loadFromDatabase();
       await useDailyStore.getState().loadDaily();
       await loadStoredLanguage();
+      await startWidgetSync();
       await initAnalytics();
 
       track("app_open", {

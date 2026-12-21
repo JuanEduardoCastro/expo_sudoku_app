@@ -163,6 +163,7 @@ const useGameBoard = ({
         timeSeconds: timer,
         remainingClues,
       });
+      await useDailyStore.getState().loadDaily();
       return;
     }
 
@@ -456,9 +457,7 @@ const useGameBoard = ({
       filled_pct: Math.round((filledCells / 81) * 100),
     });
     await saveCurrentGame();
-    if (dailyDate) {
-      await useDailyStore.getState().loadDaily();
-    } else {
+    if (!dailyDate) {
       setHasSavedGame(true);
       setSavedGameLevel(level);
     }
