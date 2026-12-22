@@ -36,7 +36,8 @@ const Daily = () => {
     <GradientBackground style={{ flex: 1 }}>
       <SafeAreaView style={styles.container}>
         <View style={styles.header}>
-          <ButtonBack onPress={() => router.back()} />
+          <ButtonBack onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))} />
+
           <AppText style={styles.pageTitle}>{t("daily.title")}</AppText>
         </View>
 
