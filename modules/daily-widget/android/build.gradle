@@ -1,7 +1,15 @@
-plugins {
-  id 'com.android.library'
-  id 'expo-module-gradle-plugin'
+buildscript {
+  repositories {
+    mavenCentral()
+  }
+  dependencies {
+    classpath("org.jetbrains.kotlin.plugin.compose:org.jetbrains.kotlin.plugin.compose.gradle.plugin:${kotlinVersion}")
+  }
 }
+
+apply plugin: 'com.android.library'
+apply plugin: 'expo-module-gradle-plugin'
+apply plugin: 'org.jetbrains.kotlin.plugin.compose'
 
 group = 'expo.modules.dailywidget'
 version = '1.0.0'
@@ -12,5 +20,13 @@ android {
     versionCode 1
     versionName '1.0.0'
   }
+  buildFeatures {
+    compose true
+  }
 }
+
+dependencies {
+  implementation "androidx.glance:glance-appwidget:1.2.0"
+}
+
 

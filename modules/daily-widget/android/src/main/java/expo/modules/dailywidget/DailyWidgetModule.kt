@@ -18,6 +18,7 @@ class DailyWidgetModule : Module() {
           .edit()
           .putString(DATA_KEY, json)
           .apply()
+          requestWidgetUpdate(context)
       }
     }
     

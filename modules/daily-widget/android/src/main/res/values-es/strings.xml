@@ -1,0 +1,5 @@
+<resources>
+  <string name="daily_widget_name">Desafío diario</string>
+  <string name="daily_widget_description">Tu sudoku de hoy y tu racha.</string>
+  <string name="daily_widget_empty">Toca para jugar</string>
+</resources>

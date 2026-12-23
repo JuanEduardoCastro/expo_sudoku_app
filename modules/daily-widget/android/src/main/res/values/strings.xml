@@ -1,0 +1,5 @@
+ <resources>
+  <string name="daily_widget_name">Daily challenge</string>
+  <string name="daily_widget_description">Today\'s sudoku and your streak.</string>
+  <string name="daily_widget_empty">Tap to play</string>
+</resources>
