@@ -8,7 +8,7 @@ A feature-rich Sudoku mobile application built with React Native and Expo SDK 58
 **Platform:** iOS (minimum 16.4), Android, Web
 **Bundle ID (iOS):** com.juancastro.sudokuapp
 **Package (Android):** com.juancastro.sudokuapp
-**Documentation Updated:** 2026-12-21
+**Documentation Updated:** 2026-12-23
 
 ---
 
@@ -149,6 +149,15 @@ expo_sudoku_app/
 │   └── daily/
 │       └── DailyCard.tsx        # "Daily challenge" card on Home (above the levels)
 │
+├── modules/                     # Local native modules (Expo autolinking scans this folder)
+│   └── daily-widget/            # Home-screen widget (Phase 3) — see "Home-screen widget"
+│       ├── index.ts             # requireOptionalNativeModule("DailyWidget") → setData(json)
+│       ├── expo-module.config.json
+│       ├── ios/                 # DailyWidgetModule.swift + DailyWidget.podspec (App Group writer)
+│       ├── ios-widget/          # SwiftUI widget sources, copied into ios/ by the plugin
+│       ├── plugin/              # withDailyWidgetIos.js — adds the widget target on prebuild
+│       └── android/             # Module + Glance widget + receiver, manifest and res (merged, no plugin)
+│
 ├── store/                       # State management & database
 │   ├── store_zustand.ts         # Zustand stores (4 stores)
 │   ├── schema.ts                # Drizzle ORM table schema (6 tables)
@@ -188,6 +197,8 @@ expo_sudoku_app/
 │   ├── random.ts                # Seeded PRNG (FNV-1a hashSeed + mulberry32)
 │   ├── daily.ts                 # Daily challenge: date keys, weekday level, seed, streaks, summary
 │   ├── notes.ts                 # Notes (pencil marks): toggleNote(), clearNotesAfterPlacement()
+│   ├── widget.ts                # getWidgetData() / getBoardProgress(): the JSON the home-screen widget reads
+│   ├── widgetSync.ts            # startWidgetSync(): writes the widget data on start, daily-store and language changes
 │   ├── formatters.ts            # formatSeconds(), formatNumber(), formatDateKey(), formatCountdown() — follow the app language
 │   ├── migrateSettings.ts       # One-time AsyncStorage → SQLite migration
 │   ├── databaseBackup.ts        # Export/share DB as JSON backup
@@ -213,7 +224,7 @@ expo_sudoku_app/
 │   ├── hooks/                   # useGameBoard, useHaptic, useLevel, useLoadSound, useTimer
 │   ├── i18n/                    # i18n
 │   ├── store/                   # dbServices, dailyStore, gameScoresStore
-│   └── utils/                   # analytics, daily, formatters, gameLogic, notes, random
+│   └── utils/                   # analytics, daily, formatters, gameLogic, notes, random, widget, widgetSync
 │
 ├── __mocks__/                   # Jest module mocks: useStyles, ColorModeContext, expo_audio, expo_localization, mixpanel_react_native, reanimated
 │
@@ -255,6 +266,7 @@ expo_sudoku_app/
 - **Scoring:** Base points × factor, bonus for completing rows/cols/grids
 - **Error Tracking:** Streak breaks if errors exceed 3; wrong number deselects the current cell
 - **Timer:** Tracks duration; every 30s increases the time penalty multiplier
+- **Home-screen widget (Phase 3, iOS + Android, small size):** today's daily status (not played / in progress N% / done) + 🔥 current streak; tap opens `/Daily`. Follows the app language and the phone's dark mode. Details in [Home-screen widget](#home-screen-widget-phase-3)
 - **Notes (pencil marks):** the "✏️ Notes" toggle (clue row) switches the pad to notes: a number adds/removes a small note in the selected empty cell. Free (no points, no errors, never validated). Stays on until turned off; starts off in every game; using a clue turns it off. Placing a correct number auto-removes it from the notes of its row, column and box. Saved with the game (level and daily)
 - **Pause:** tapping the timer ("⏸ MM:SS") stops it and opens a "Paused" modal with **Resume**; the board's numbers are hidden while paused (no free thinking time). Auto-pauses when the app leaves the foreground (`background` / `inactive`) — only while the timer is running (not before the first move, not after the game is complete)
 - **Resume Game:** Save in-progress game and continue later via `savedGamesService`
@@ -518,6 +530,7 @@ async function initializeDB(db) {
   await loadFromDatabase(); // populate Zustand from DB
   await useDailyStore.getState().loadDaily(); // today's daily row + daily summary
   await loadStoredLanguage();
+  await startWidgetSync(); // home-screen widget data (after the language: labels are translated)
   await initAnalytics(); // Mixpanel (no-op without a token)
   track("app_open", { total_games, daily_status });
 }
@@ -666,6 +679,7 @@ const { board, selectedCell, highlightedCells, clueCell,
 - Android hardware/gesture back is blocked on the board (`BackHandler` returning `true`); iOS swipe-back is off via `gestureEnabled: false` on the `Game` screen in `_layout.tsx`. The only way out is the in-app back button (`handleGoBackAndSaveCurrent` → save + `router.back()`)
 - **Daily mode** = the optional `dailyDate` prop is set (no `mode` union). Then: `saveCurrentGame` writes `dailyService.saveProgress` instead of `savedGamesService.save`; `completeGame` calls `dailyService.complete` + `useDailyStore.getState().loadDaily()` instead of `saveCompletedGame` (no level records); no level-streak modal at 4 errors; leaving reloads the daily store instead of setting `hasSavedGame`
 - `saveCurrentGame` returns early on a full board (`checkGame`) — backgrounding the app during the completion modal used to save a finished game as resumable
+- In daily mode `saveCurrentGame` also calls `loadDaily()` after `saveProgress` (leaving **and** backgrounding mid-daily refresh the store → the widget's % stays right); `handleGoBackAndSaveCurrent` therefore doesn't call it again
 - The board store (`score`, `errors`, `factor`) is **not** reset on exit (it caused a visible flash to 0 before navigating). Instead every entry sets it: `Game.tsx` calls `resetBoard()` for a new game, resume loads score/errors from the saved game, and `factor` is recalculated on mount
 
 ### useHaptic (`hooks/useHaptic.tsx`)
@@ -867,7 +881,7 @@ Home card above "Choose your level" → `/Daily`. Same size/padding as the level
 
 ### Daily screen (`app/Daily.tsx`)
 
-Date + weekday level card, 🔥 current / best streak tiles, then: not played → **Play**, in progress → **Continue** (both `/Game?daily=<todayKey>`), completed → today's result (score / time / errors, reusing `finished.*`) + `Countdown`. Bottom tiles: days completed, best time ("—" when none). `loadDaily()` on focus. `Countdown` is its own component (a 1 s interval re-renders only that text; `setState` inside the interval callback, not the effect body) and calls `loadDaily` when the date key changes at midnight.
+Date + weekday level card, 🔥 current / best streak tiles, then: not played → **Play**, in progress → **Continue** (both `/Game?daily=<todayKey>`), completed → today's result (score / time / errors, reusing `finished.*`) + `Countdown`. Bottom tiles: days completed, best time ("—" when none). `loadDaily()` on focus. `Countdown` is its own component (a 1 s interval re-renders only that text; `setState` inside the interval callback, not the effect body) and calls `loadDaily` when the date key changes at midnight. Back button: `router.canGoBack() ? router.back() : router.replace("/")` — opened from the widget with the app closed, Daily is the only screen
 
 ---
 
@@ -893,6 +907,11 @@ Date + weekday level card, 🔥 current / best streak tiles, then: not played �
 Core Sudoku algorithms. See [Game Logic](#game-logic) section for details.
 
 Exports: `isValid`, `generatesBoard`, `checkGame`, `checkRow`, `checkCol`, `checkGrid`, `checkCell`
+
+### widget.ts / widgetSync.ts
+
+- `getWidgetData({ todayKey, today, currentStreak })` → `WidgetData` (`version: 1`, `date`, `status`, `progress`, `streak`, `streakValidUntil`, `labels`). Labels reuse `daily.title` / `statePlay` / `stateInProgress` / `stateDone` → no widget-only translations. `getBoardProgress(board)` counts only the cells the player must fill (`given ?? !editable` excluded), rounded down (never 100 before the end) — unlike Mixpanel's `filled_pct`, which counts all 81
+- `startWidgetSync()`: subscribes to `useDailyStore` + i18next `languageChanged`, writes now; skips identical JSON (`lastJson`), errors → Sentry (never breaks the app). Calling it again replaces the old subscription
 
 ### notes.ts
 
@@ -985,7 +1004,19 @@ npx expo start
 npx expo prebuild --clean
 ```
 
-EAS Build runs this automatically. Never commit the native folders.
+EAS Build runs this automatically. Never commit the native folders. `.gitignore` anchors them (`/android/`, `/ios/`) — unanchored patterns also hid `modules/*/android` and `modules/*/ios`, and EAS builds only what git has. Gradle output of local modules is ignored too (`modules/*/android/build/`).
+
+### Home-screen widget (Phase 3)
+
+The app writes a JSON (`utils/widget.ts`) through the local module `modules/daily-widget`; the native widget reads it and draws itself — React Native never runs inside a widget.
+
+- **Midnight with the app closed:** the JSON holds raw facts (`date`, `streakValidUntil` = last day the streak is alive), and the widget compares them with today's date itself. `YYYY-MM-DD` strings compare correctly as text → no calendar math in Swift/Kotlin. Keep `DailyState` identical in Swift and Kotlin
+- **iOS:** `DailyWidgetModule.swift` writes `UserDefaults(suiteName: "group.com.juancastro.sudokuapp")` key `dailyWidgetData` + `WidgetCenter.reloadAllTimelines()`. App Group entitlement in `app.json` `ios.entitlements` (app) and in the plugin (widget). Widget = `modules/daily-widget/ios-widget/*.swift` (`DailyWidgetData` = decoding + `DailyState`, `DailyWidgetView`, `DailyWidget` = `@main`, timeline = now + next two midnights, `.atEnd`). `iOS 17+` uses `containerBackground`, 16.x pads itself
+- **Config plugin** `plugin/withDailyWidgetIos.js` (in `app.json` plugins): copies the Swift files + writes `Info.plist` / entitlements into `ios/DailyWidgetExtension`, adds the `app_extension` target (bundle id `com.juancastro.sudokuapp.DailyWidget`, deployment 16.4) with the `xcode` library. Edit the Swift in `ios-widget/`, never in `ios/` (prebuild overwrites it); requires `expo/config-plugins` (not `@expo/config-plugins`, not a direct dependency)
+- **Android:** `DailyWidgetModule.kt` writes `SharedPreferences` `daily_widget` / `dailyWidgetData`, then `requestWidgetUpdate()` (an `APPWIDGET_UPDATE` broadcast). Widget = Jetpack Glance `androidx.glance:glance-appwidget:1.2.0` (Compose compiler plugin applied like `expo-dev-menu`, `${kotlinVersion}`); receiver, `res/xml/daily_widget_info.xml`, strings (`values` / `values-es`) and vector icons live in the module → merged into the app manifest, no config plugin. Glance has no timeline → an inexact `AlarmManager` alarm (`RTC`, no exact-alarm permission) redraws just after midnight
+- Kotlin: compare strings with `==` (`===` is identity → the widget always showed "not played"). The VS Code Kotlin extension marks most lines as errors (it can't resolve Android/Glance) → trust Gradle: `(cd android && ./gradlew :daily-widget:compileDebugKotlin)`
+- **Tests:** `widget.test` (data), `widgetSync.test` (mocks `@/modules/daily-widget`, `@/store/dbServices`, `@sentry/react-native`). Native code has no unit tests — verified on the iOS simulator and a physical Android phone (the emulator stays `offline`)
+- **Not done yet (3.6):** `widget_tap` event, EAS signing for the widget target (bundle id + App Group), widget version = app version with EAS remote build numbers, Release builds (iOS) / R8 (Android)
 
 ### EAS Build
 
@@ -1022,7 +1053,7 @@ Three workflows in `.eas/workflows/`, run on Expo's infrastructure (not GitHub A
 
 **Unit (Jest):** `npm test`
 
-- `jest.config.js`: `jest-expo` preset; matches `**/__test__/**/*.test.ts(x)`
+- `jest.config.js`: `jest-expo` preset; matches `**/__test__/**/*.test.ts(x)`; `testTimeout: 20000` (with an empty cache the first test of a file also compiles its imports — `SettingsBlock` took > 5 s in a full run)
 - `moduleNameMapper` swaps `@/hooks/useStyles`, `@/context/ColorModeContext`, `expo-audio` and `react-native-reanimated` for files in `__mocks__/`, then maps `@/*` to the root
 - RNTL 14 API is async: always `await render(...)`, `await renderHook(...)`, `await fireEvent.press(...)`, `await act(...)` inside `async` tests (migrated with the official `rntl-v14-async-functions` codemod)
 - Every module mock in `__mocks__/` written as `module.exports = {...}` needs `__esModule: true` — otherwise Babel's `import * as X` / default-import interop hands the test a **copy** of the exports, and `jest.spyOn(X, "fn")` replaces the function on the copy while the app code keeps calling the original. `expo_localization.js` (mapped from `expo-localization`) returns an English device; override per test with `jest.spyOn(Localization, "getLocales")`
